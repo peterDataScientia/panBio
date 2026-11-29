@@ -1,5 +1,6 @@
 """Coordinate-derived annotations; no fabricated fallback data."""
 from pathlib import Path
+import os
 import re
 import shutil
 import subprocess
@@ -62,30 +63,82 @@ def parse_dssp(text):
 def label(r):
     return f'{r["chain"]}:{r["residue"]}'
 
+def dssp_info():
+    """Inspect the installed executable, not the OS or assumed package version."""
+    exe = shutil.which("mkdssp") or shutil.which("dssp")
+    if not exe:
+        raise RuntimeError("DSSP executable not found; install DSSP using packages.txt or Docker.")
+    version = subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=15)
+    help_result = subprocess.run([exe, "--help"], capture_output=True, text=True, timeout=15)
+    version_text = (version.stdout + "\n" + version.stderr).strip()
+    help_text = help_result.stdout + "\n" + help_result.stderr
+    match = re.search(r"\b(\d+)\.\d+(?:\.\d+)?\b", version_text)
+    major = int(match.group(1)) if match else None
+    options = set(re.findall(r"(?<![\w-])--[a-z][a-z0-9-]*", help_text))
+    return exe, version_text.splitlines()[0] if match else "version unknown", major, options
+
+
 def run_dssp(pdb_bytes, *, force_ccd=False):
-    exe=shutil.which("mkdssp")
-    if not exe: raise RuntimeError("mkdssp 4 is required; see README or Docker instructions.")
+    exe, version, major, options = dssp_info()
     with tempfile.TemporaryDirectory() as tmp:
-        src=Path(tmp)/"input.pdb"; out=Path(tmp)/"output.dssp"
+        src = Path(tmp)/"input.pdb"
+        out = Path(tmp)/"output.dssp"
         src.write_bytes(pdb_bytes if pdb_bytes.startswith(b"HEADER") else b"HEADER    PANBIO INPUT\n"+pdb_bytes)
-        args=[exe,"--output-format=dssp"]
-        def execute(extra):
+        # DSSP 4 chooses classic output from the .dssp extension even if
+        # --output-format is absent. DSSP 2/3 use explicit input/output flags.
+        legacy = major is not None and major < 4
+        fmt = ["--output-format=dssp"] if not legacy and "--output-format" in options else []
+        attempts = []
+        def execute(extra=(), env=None):
             out.unlink(missing_ok=True)
-            return subprocess.run(args+extra+[str(src),str(out)],capture_output=True,text=True,timeout=120)
-        p=None if force_ccd else execute([])
-        dictionary_error=p is not None and (p.returncode or not out.exists()) and any(x in p.stderr.lower() for x in ("unknown compound","missing compound information","compound factory","data sources is found","components.cif","retrieve compound information"))
+            io = ["-i", str(src), "-o", str(out)] if legacy else [str(src), str(out)]
+            command = [exe, *fmt, *extra, *io]
+            p = subprocess.run(command, capture_output=True, text=True, timeout=120,
+                               env=env, cwd=tmp)
+            attempts.append((" ".join(command[1:]), (p.stderr or p.stdout or "").strip()))
+            return p
+
+        def failed(p):
+            return p.returncode != 0 or not out.is_file() or out.stat().st_size == 0
+
+        def unknown_option(p):
+            return any(x in (p.stderr + "\n" + p.stdout).lower() for x in
+                       ("unknown option", "unrecognized option", "unrecognised option", "invalid option"))
+
+        p = None if force_ccd else execute()
+        if p is not None and failed(p) and unknown_option(p) and fmt:
+            fmt = []
+            p = execute()
+        dictionary_error = p is not None and failed(p) and any(
+            x in (p.stderr + "\n" + p.stdout).lower() for x in
+            ("unknown compound", "missing compound information", "compound factory",
+             "data sources is found", "components.cif", "retrieve compound information",
+             "chemical component", "compound definition"))
         if force_ccd or dictionary_error:
+            if legacy:
+                raise RuntimeError(f"DSSP {version}: CCD recovery requires DSSP 4.")
             from .ccd import write_components
-            ccd=Path(tmp)/"components.cif"
+            ccd = Path(tmp)/"components.cif"
             try:
-                write_components(pdb_bytes,ccd)
+                write_components(pdb_bytes, ccd)
             except Exception as e:
-                raise RuntimeError("DSSP chemical dictionary unavailable. Official RCSB CCD retrieval failed: "+str(e)) from e
-            p=execute(["--components",str(ccd)])
-        if p.returncode or not out.exists():
-            raise RuntimeError("DSSP failed: "+p.stderr[-1500:])
-        raw=out.read_text(errors="replace")
-    return (*parse_dssp(raw),raw)
+                raise RuntimeError(f"DSSP {version}: official RCSB CCD retrieval failed: {e}") from e
+            # Older DSSP 4 releases lack --components. Use the libcifpp
+            # resource directory and private working directory instead.
+            env = dict(os.environ, LIBCIFPP_DATA_DIR=tmp)
+            extra = ["--components", str(ccd)] if "--components" in options else []
+            p = execute(extra, env)
+            if failed(p) and unknown_option(p) and extra:
+                p = execute(env=env)
+            if failed(p) and unknown_option(p) and fmt:
+                fmt = []
+                p = execute(env=env)
+        if failed(p):
+            detail = "\n".join(f"{cmd}: {msg[-700:] or 'no output'}" for cmd, msg in attempts)
+            raise RuntimeError(f"DSSP failed ({version}).\n{detail}\n"
+                               "Check the installed DSSP and libcifpp dictionary; no annotations were substituted.")
+        raw = out.read_text(errors="replace")
+    return (*parse_dssp(raw), raw)
 
 POS={"LYS":{"NZ"},"ARG":{"NH1","NH2","NE"}}
 NEG={"ASP":{"OD1","OD2"},"GLU":{"OE1","OE2"}}

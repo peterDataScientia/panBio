@@ -4,12 +4,13 @@ from io import StringIO
 import re
 import requests
 import streamlit as st
-from panbio.analysis import run_dssp, contact_screen, SS
+from panbio.analysis import run_dssp, contact_screen, dssp_info, SS
+from panbio import __version__
 from panbio.svg import sequence_svg, bridge_svg
 
 st.set_page_config(page_title="PanBio",layout="wide")
 st.title("PanBio")
-st.caption("Molecular Structure Intelligence | v0.1.1")
+st.caption(f"Molecular Structure Intelligence | v{__version__}")
 st.write("Explore coordinate-derived secondary structures and molecular contacts.")
 LIMIT=15*1024*1024
 
@@ -38,7 +39,14 @@ with st.sidebar:
     pid=st.text_input("PDB ID","1HCK") if source=="RCSB PDB ID" else ""
     upload=st.file_uploader("Coordinate file",type=["pdb","ent"]) if source=="Upload PDB" else None
     go=st.button("Analyse structure",type="primary")
-    st.caption("First model; legacy PDB. DSSP 4 required.")
+    st.caption("First model; legacy PDB. DSSP 4 recommended.")
+    @st.cache_data(ttl=300, show_spinner=False)
+    def installed_dssp():
+        try:
+            return dssp_info()[1]
+        except Exception as e:
+            return f"Unavailable: {e}"
+    st.caption(f"DSSP engine: {installed_dssp()}")
 if go:
     st.session_state.pop("result",None)
     st.session_state.pop("contacts",None)
