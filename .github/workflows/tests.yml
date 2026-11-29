@@ -15,3 +15,5 @@ jobs:
       - run: |
           curl --fail --location --max-time 45 https://files.rcsb.org/download/1HCK.pdb -o /tmp/1hck.pdb
           python -c "from panbio.analysis import run_dssp; from pathlib import Path; r,b,h,_=run_dssp(Path('/tmp/1hck.pdb').read_bytes()); assert len(r)>200 and b and h; print(len(r),len(b),len(h))"
+      - run: |
+          python -c "from pathlib import Path; from panbio.analysis import run_dssp; r,b,h,_=run_dssp(Path('/tmp/1hck.pdb').read_bytes(),force_ccd=True); assert len(r)>200 and b and h; print('Explicit CCD fallback:',len(r),len(b),len(h))"

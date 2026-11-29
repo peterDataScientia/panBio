@@ -62,14 +62,28 @@ def parse_dssp(text):
 def label(r):
     return f'{r["chain"]}:{r["residue"]}'
 
-def run_dssp(pdb_bytes):
+def run_dssp(pdb_bytes, *, force_ccd=False):
     exe=shutil.which("mkdssp")
     if not exe: raise RuntimeError("mkdssp 4 is required; see README or Docker instructions.")
     with tempfile.TemporaryDirectory() as tmp:
         src=Path(tmp)/"input.pdb"; out=Path(tmp)/"output.dssp"
         src.write_bytes(pdb_bytes if pdb_bytes.startswith(b"HEADER") else b"HEADER    PANBIO INPUT\n"+pdb_bytes)
-        p=subprocess.run([exe,"--output-format=dssp",str(src),str(out)],capture_output=True,text=True,timeout=120)
-        if p.returncode or not out.exists(): raise RuntimeError("DSSP failed: "+p.stderr[-1500:])
+        args=[exe,"--output-format=dssp"]
+        def execute(extra):
+            out.unlink(missing_ok=True)
+            return subprocess.run(args+extra+[str(src),str(out)],capture_output=True,text=True,timeout=120)
+        p=None if force_ccd else execute([])
+        dictionary_error=p is not None and (p.returncode or not out.exists()) and any(x in p.stderr.lower() for x in ("unknown compound","missing compound information","compound factory","data sources is found","components.cif","retrieve compound information"))
+        if force_ccd or dictionary_error:
+            from .ccd import write_components
+            ccd=Path(tmp)/"components.cif"
+            try:
+                write_components(pdb_bytes,ccd)
+            except Exception as e:
+                raise RuntimeError("DSSP chemical dictionary unavailable. Official RCSB CCD retrieval failed: "+str(e)) from e
+            p=execute(["--components",str(ccd)])
+        if p.returncode or not out.exists():
+            raise RuntimeError("DSSP failed: "+p.stderr[-1500:])
         raw=out.read_text(errors="replace")
     return (*parse_dssp(raw),raw)
 

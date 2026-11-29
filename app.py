@@ -9,7 +9,7 @@ from panbio.svg import sequence_svg, bridge_svg
 
 st.set_page_config(page_title="PanBio",layout="wide")
 st.title("PanBio")
-st.caption("Molecular Structure Intelligence | v0.1.0")
+st.caption("Molecular Structure Intelligence | v0.1.1")
 st.write("Explore coordinate-derived secondary structures and molecular contacts.")
 LIMIT=15*1024*1024
 
