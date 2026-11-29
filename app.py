@@ -41,6 +41,7 @@ with st.sidebar:
     st.caption("First model; legacy PDB. DSSP 4 required.")
 if go:
     st.session_state.pop("result",None)
+    st.session_state.pop("contacts",None)
     try:
         if source=="Upload PDB" and not upload: raise ValueError("Select a PDB file.")
         data=fetch_pdb(pid.strip()) if source=="RCSB PDB ID" else upload.getvalue()

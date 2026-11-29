@@ -29,11 +29,11 @@ def parse_dssp(text):
         aa = line[13]
         r = dict(index=idx, chain=line[11].strip() or "_", residue=line[5:11].strip(), aa="C" if aa.islower() else aa, code=code, assignment=SS[code], segment=segment, sheet=line[33].strip(), asa_A2=int(line[34:38]), orientation="")
         rows.append(r)
-        for label, field in zip(line[23:25], (line[25:29],line[29:33])):
+        for bridge_label, field in zip(line[23:25], (line[25:29],line[29:33])):
             partner=int(field.strip() or "0")
-            if partner and label.isalpha():
+            if partner and bridge_label.isalpha():
                 key=tuple(sorted((idx,partner)))
-                orientation="parallel" if label.islower() else "antiparallel"
+                orientation="parallel" if bridge_label.islower() else "antiparallel"
                 if key in links and links[key] != orientation: raise ValueError("Conflicting DSSP bridge labels")
                 links[key]=orientation
         # First and second N-H --> O pairs are donor-side entries.
@@ -67,7 +67,7 @@ def run_dssp(pdb_bytes):
     if not exe: raise RuntimeError("mkdssp 4 is required; see README or Docker instructions.")
     with tempfile.TemporaryDirectory() as tmp:
         src=Path(tmp)/"input.pdb"; out=Path(tmp)/"output.dssp"
-        src.write_bytes(pdb_bytes)
+        src.write_bytes(pdb_bytes if pdb_bytes.startswith(b"HEADER") else b"HEADER    PANBIO INPUT\n"+pdb_bytes)
         p=subprocess.run([exe,"--output-format=dssp",str(src),str(out)],capture_output=True,text=True,timeout=120)
         if p.returncode or not out.exists(): raise RuntimeError("DSSP failed: "+p.stderr[-1500:])
         raw=out.read_text(errors="replace")
