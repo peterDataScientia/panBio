@@ -166,7 +166,8 @@ def md_page():
                     "C-alpha RMSF","Protein topology residue index (0-based)","nm"),"RMSF_nm.svg")
     if "helix_pct" in frames[0]:
         st.subheader("Secondary structure composition")
-        st.line_chart(frames,x="sampled_frame",y=["helix_pct","strand_pct","coil_pct"])
+        import pandas as pd
+        st.line_chart(pd.DataFrame(frames),x="sampled_frame",y=["helix_pct","strand_pct","coil_pct"])
         for key,title in [("helix_pct","Helical fraction"),("strand_pct","Beta-strand fraction"),("coil_pct","Coil fraction")]:
             if any(r["DSSP_assigned_residues"] for r in frames):
                 with st.expander(f"{title} — SVG"):
@@ -235,7 +236,8 @@ else:
         with a:
             focus=g["indices"] if g else [r["index"] for r in selected if not codes or r["code"] in codes]
             if not focus: st.warning("No matching residues in this chain.")
-            render(data,rows,focus)
+            if focus:
+                render(data,rows,() if len(focus)==len(rows) else focus)
         st.caption("Cartoon geometry is rendered by 3Dmol; colours follow actual DSSP assignments. Non-selected protein residues are grey.")
         show_svg(topology_svg(selected),"panbio_topology.svg")
 

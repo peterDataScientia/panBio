@@ -8,6 +8,15 @@ MAX_ATOMS=100000
 MAX_PROTEIN_ATOMS=20000
 MAX_FRAMES=500
 
+def mass_weighted_rg(xyz,masses):
+    weights=np.asarray(masses,dtype=np.float64)
+    weights=weights/weights.sum()
+    out=[]
+    for frame in xyz:
+        center=np.average(frame,axis=0,weights=weights)
+        out.append(np.sqrt(np.dot(weights,np.sum((frame-center)**2,axis=1))))
+    return np.asarray(out)
+
 def analyse_trajectory(top_bytes,top_ext,traj_bytes,traj_ext,*,stride=1,max_frames=200,secondary=True):
     import mdtraj as md
     if top_ext not in (".pdb",".gro") or traj_ext not in (".xtc",".trr",".dcd"):
@@ -21,6 +30,9 @@ def analyse_trajectory(top_bytes,top_ext,traj_bytes,traj_ext,*,stride=1,max_fram
         traj_path=Path(tmp)/("trajectory"+traj_ext);traj_path.write_bytes(traj_bytes)
         topology=md.load_topology(str(top_path))
         if topology.n_atoms>MAX_ATOMS: raise ValueError("Topology exceeds 100,000 atoms.")
+        first=md.load_frame(str(traj_path),0,top=topology)
+        if first.n_atoms!=topology.n_atoms: raise ValueError("Topology/trajectory atom counts differ.")
+        del first
         indices=topology.select("protein")
         if not len(indices) or len(indices)>MAX_PROTEIN_ATOMS:
             raise ValueError("Protein selection empty or exceeds 20,000 atoms.")
@@ -41,7 +53,7 @@ def analyse_trajectory(top_bytes,top_ext,traj_bytes,traj_ext,*,stride=1,max_fram
     rmsf=np.sqrt(np.mean(np.sum((xyz-xyz.mean(axis=0))**2,axis=2),axis=0))
     masses=np.array([a.element.mass if a.element is not None else 0.0 for a in traj.topology.atoms])
     if np.any(masses<=0): raise ValueError("Unknown atomic masses prevent mass-weighted radius of gyration.")
-    rg=md.compute_rg(traj,masses=masses)
+    rg=mass_weighted_rg(traj.xyz,masses)
     frames=[dict(sampled_frame=i*stride,RMSD_nm=float(rmsd[i]),Rg_nm=float(rg[i])) for i in range(count)]
     if traj_ext in (".xtc",".trr") and np.isfinite(traj.time).all():
         for row,time in zip(frames,traj.time): row["time_ps"]=float(time)

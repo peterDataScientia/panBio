@@ -1,6 +1,6 @@
 # PanBio — Molecular Structure Intelligence
 
-Version **0.2.0** | SVG-first scientific web application.
+Version **0.2.1** | SVG-first scientific web application.
 
 PanBio connects coordinate-derived protein annotations with explanations for computational chemists. PanBio accepts PDB uploads or RCSB PDB identifiers, runs the installed DSSP engine, displays residue assignments, identifies beta-bridge orientation, and exports SVG and CSV. It also screens protein atom coordinates for selected geometric contacts. The integrated research and teaching preview now includes a linked 3Dmol viewer, structural element tables, topology and strand-relationship SVG, geometric beta-turn candidates, Ramachandran and ASA plots, interaction inspection, and bounded trajectory analysis.
 
@@ -42,5 +42,5 @@ Run `python -m unittest discover -s tests -v`. Unit fixtures check the classic D
 - **Loops and turns:** four-residue, peptide-connected geometric candidates, central non-helical geometry, C-alpha end distance <7 Å, five classical templates (I/II/I'/II'/VIII); cis peptides and other geometries remain unclassified. See https://pmc.ncbi.nlm.nih.gov/articles/PMC3357447/.
 - **Interactions:** inspect actual residue/atom pairs from DSSP backbone candidates and distance-based geometric screens. No inferred binding energies.
 - **Geometry:** coordinate-derived phi/psi, absolute DSSP ASA, C-alpha B-factors, Ramachandran SVG; no validated allowed-region or free-energy model.
-- **MD trajectories:** matching PDB/GRO topology and XTC/TRR/DCD; protein-only, C-alpha alignment to first sampled frame, RMSD, RMSF, mass-weighted Rg and optional simplified DSSP with CSV and SVG exports. Distances in nm. PBC corrections must be performed externally. Limits: 15 MB topology, 200 MB trajectory, 100,000 total atoms, 20,000 protein atoms, 500 sampled frames. See https://mdtraj.readthedocs.io/en/stable/analysis.html.
+- **MD trajectories:** matching PDB/GRO topology and XTC/TRR/DCD; protein-only, C-alpha alignment to first sampled frame, RMSD, RMSF, mass-weighted Rg about the centre of mass and optional simplified DSSP with CSV and SVG exports. Distances in nm. PBC corrections must be performed externally. Limits: 15 MB topology, 200 MB trajectory, 100,000 total atoms, 20,000 protein atoms, 500 sampled frames. See https://mdtraj.readthedocs.io/en/stable/analysis.html.
 - **Learning:** explanations and scope limitations in each module.

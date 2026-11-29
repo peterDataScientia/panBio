@@ -36,11 +36,11 @@ try {
  if(!window.$3Dmol) throw Error("3Dmol.js unavailable. Check CDN/network access.");
  const v=$3Dmol.createViewer(document.getElementById('view'),{backgroundColor:'white'});
  v.addModel(PDBDATA,'pdb',{keepH:true});
- const styles=STYLES, mode=MODE, showLigands=LIGANDS, links=LINKS;
+ const styles=STYLES, mode=MODE, showLigands=LIGANDS, links=LINKS; const focusCount=styles.filter(s=>s[2]).length;
  v.setStyle({}, {cartoon:{color:'#c9d1da'}});
  for(const [sel,color,selected] of styles){
    const style=mode==='Sticks'?{stick:{color,radius:0.14}}:mode==='C-alpha trace'?{cartoon:{style:'trace',color}}:{cartoon:{color}};
-   if(selected) style.stick={radius:0.17,colorscheme:'Jmol'};
+   if(selected && (links.length || focusCount<=4) && mode!=='Sticks') style.stick={radius:0.17,colorscheme:'Jmol'};
    v.setStyle(sel,style);
  }
  if(showLigands) v.addStyle({and:[{hetflag:true},{resn:['HOH','WAT'],invert:true}]},{stick:{colorscheme:'Jmol',radius:0.17}});
@@ -51,4 +51,8 @@ try {
  document.getElementById('save').onclick=()=>{const a=document.createElement('a');a.href=v.pngURI();a.download='panbio_structure.png';a.click()};
  v.setHoverable({},true,(a)=>{document.getElementById('msg').textContent=a.resn+' '+a.chain+':'+a.resi+' '+a.atom},()=>{document.getElementById('msg').textContent=''});
 } catch(e){document.getElementById('msg').textContent=String(e)}
-</script></body></html>""".replace("HEIGHT",str(int(height))).replace("PDBDATA",js(first_model(data))).replace("STYLES",js(styles)).replace("MODE",js(mode)).replace("LIGANDS",js(bool(show_ligands))).replace("LINKS",js(list(links)))
+</script></body></html>"""
+    values={"HEIGHT":str(int(height)),"PDBDATA":js(first_model(data)),
+            "STYLES":js(styles),"MODE":js(mode),"LIGANDS":js(bool(show_ligands)),
+            "LINKS":js(list(links))}
+    return re.sub(r"\b(?:PDBDATA|STYLES|MODE|LIGANDS|LINKS)\b|HEIGHT(?=px)",lambda m:values[m.group()],template)

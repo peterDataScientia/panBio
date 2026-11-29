@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.1
+Return escaped viewer HTML, avoid all-residue stick overlay in overview, verify topology atom count before protein slicing and compute mass-weighted radius of gyration about the true centre of mass. Add unequal-mass regression test.
+
 ## 0.2.0 — Integrated research and teaching preview
 Add interactive DSSP-coloured 3D structure viewer, linked element and interaction selection, scientific topology and strand relationship SVGs, restricted beta-turn candidate classification, Ramachandran/ASA/B-factor geometry, and bounded MDTraj trajectory observables. Add regression tests for structural grouping, plots, templates, HTML and rigid-body translation. Not a validated thermodynamic or complete interaction platform.
 

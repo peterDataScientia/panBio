@@ -3,9 +3,12 @@ from pathlib import Path
 import unittest
 import numpy as np
 import mdtraj as md
-from panbio.dynamics import analyse_trajectory
+from panbio.dynamics import analyse_trajectory, mass_weighted_rg
 
 class TestDynamics(unittest.TestCase):
+    def test_mass_weighted_center(self):
+        xyz=np.array([[[0.,0.,0.],[2.,0.,0.]]])
+        self.assertAlmostEqual(mass_weighted_rg(xyz,[1.,3.])[0],np.sqrt(.75))
     def test_rigid_translation(self):
         topology=md.Topology(); chain=topology.add_chain()
         for i in range(3):
