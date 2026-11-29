@@ -1,17 +1,24 @@
 import base64
 import csv
+from collections import Counter
 from io import StringIO
+from pathlib import Path
 import re
 import requests
 import streamlit as st
-from panbio.analysis import run_dssp, contact_screen, dssp_info, SS
+import streamlit.components.v1 as components
 from panbio import __version__
+from panbio.analysis import run_dssp, contact_screen, dssp_info, SS, label
 from panbio.svg import sequence_svg, bridge_svg
+from panbio.structure import elements, element_bridges, structure_geometry, EXPLANATIONS, coordinate_map, contact_atom
+from panbio.plots import topology_svg, sheet_svg, rama_svg, xy_svg
+from panbio.viewer import viewer_html
+from panbio.dynamics import analyse_trajectory
 
 st.set_page_config(page_title="PanBio",layout="wide")
 st.title("PanBio")
 st.caption(f"Molecular Structure Intelligence | v{__version__}")
-st.write("Explore coordinate-derived secondary structures and molecular contacts.")
+st.write("Explore molecular structure, structural geometry, interactions and molecular dynamics.")
 LIMIT=15*1024*1024
 
 def fetch_pdb(pid):
@@ -27,29 +34,50 @@ def fetch_pdb(pid):
 
 def csv_bytes(rows):
     if not rows: return b""
-    s=StringIO(); writer=csv.DictWriter(s,fieldnames=list(rows[0]));writer.writeheader();writer.writerows(rows);return s.getvalue().encode("utf-8")
+    s=StringIO()
+    writer=csv.DictWriter(s,fieldnames=list(rows[0]))
+    writer.writeheader();writer.writerows(rows)
+    return s.getvalue().encode("utf-8")
+
+def export(rows,name):
+    if rows: st.download_button("Download CSV",csv_bytes(rows),name,"text/csv",key=name)
 
 def show_svg(svg,name):
     st.image("data:image/svg+xml;base64,"+base64.b64encode(svg.encode()).decode(),use_container_width=True)
     st.download_button("Download SVG",svg,file_name=name,mime="image/svg+xml",key=name)
 
+def clean(rows):
+    return [{k:v for k,v in r.items() if k!="indices"} for r in rows]
+
+@st.cache_data(ttl=300,show_spinner=False)
+def installed_dssp():
+    try: return dssp_info()[1]
+    except Exception as e: return f"Unavailable: {e}"
+
 with st.sidebar:
-    st.header("Structure input")
-    source=st.radio("Source",["RCSB PDB ID","Upload PDB"])
-    pid=st.text_input("PDB ID","1HCK") if source=="RCSB PDB ID" else ""
-    upload=st.file_uploader("Coordinate file",type=["pdb","ent"]) if source=="Upload PDB" else None
-    go=st.button("Analyse structure",type="primary")
-    st.caption("First model; legacy PDB. DSSP 4 recommended.")
-    @st.cache_data(ttl=300, show_spinner=False)
-    def installed_dssp():
-        try:
-            return dssp_info()[1]
-        except Exception as e:
-            return f"Unavailable: {e}"
-    st.caption(f"DSSP engine: {installed_dssp()}")
+    st.header("Analysis workspace")
+    page=st.radio("Module",["Structure explorer","Secondary structure","Beta-sheet topology","Loops & beta turns","Interactions","Structural geometry","MD trajectories","Methods & learning"])
+    st.divider()
+    if page not in ("MD trajectories","Methods & learning"):
+        st.header("Structure input")
+        source=st.radio("Source",["RCSB PDB ID","Upload PDB"])
+        pid=st.text_input("PDB ID","1HCK") if source=="RCSB PDB ID" else ""
+        upload=st.file_uploader("Coordinate file",type=["pdb","ent"]) if source=="Upload PDB" else None
+        go=st.button("Analyse structure",type="primary")
+        st.caption("First model; legacy PDB. DSSP 4 recommended.")
+        st.caption(f"DSSP engine: {installed_dssp()}")
+    else:
+        go=False
+    st.divider()
+    st.header("3D display")
+    mode=st.selectbox("Representation",["Cartoon","Sticks","C-alpha trace"])
+    height=st.slider("Viewer height (px)",360,820,520,40)
+    ligands=st.checkbox("Show non-water hetero atoms",value=True)
+    st.caption("3D viewer requires WebGL and access to the 3Dmol.js CDN.")
+
 if go:
-    st.session_state.pop("result",None)
-    st.session_state.pop("contacts",None)
+    for k in ("result","contacts","geom","coords","chain_filter"):
+        st.session_state.pop(k,None)
     try:
         if source=="Upload PDB" and not upload: raise ValueError("Select a PDB file.")
         data=fetch_pdb(pid.strip()) if source=="RCSB PDB ID" else upload.getvalue()
@@ -57,49 +85,272 @@ if go:
         if not any(line.startswith(b"ATOM  ") for line in data.splitlines()): raise ValueError("No PDB ATOM records found.")
         with st.spinner("Running DSSP..."):
             rows,bridges,hb,raw=run_dssp(data)
-        st.session_state["result"]=(pid.upper() if source=="RCSB PDB ID" else upload.name,rows,bridges,hb,raw,data)
+        st.session_state["result"]=(pid.strip().upper() if source=="RCSB PDB ID" else upload.name,rows,bridges,hb,raw,data)
     except Exception as e: st.error(str(e))
-if "result" not in st.session_state:
-    st.info("Enter a PDB ID or upload coordinates to start. No demonstration values are substituted for actual results.")
+
+def render(data,rows,focus=(),links=()):
+    try:
+        html=viewer_html(data,rows,focus,links,height,mode,ligands)
+        components.html(html,height=height+70,scrolling=False)
+    except Exception as e:
+        st.error(f"3D viewer: {e}")
+
+def get_geometry(data,rows):
+    if "geom" not in st.session_state:
+        st.session_state["geom"]=structure_geometry(data,rows)
+    return st.session_state["geom"]
+
+def get_coords(data):
+    if "coords" not in st.session_state: st.session_state["coords"]=coordinate_map(data)
+    return st.session_state["coords"]
+
+def link_for(data,a,b):
+    coords=get_coords(data)
+    return [(coords[a],coords[b])] if a in coords and b in coords else []
+
+def choose_element(groups,key):
+    return st.selectbox("Select structural element",groups,key=key,
+                         format_func=lambda g:f'{g["element"]} | {g["assignment"]} | {g["start"]}–{g["end"]} ({g["length"]} residues)')
+
+def element_detail(g,rows,hb):
+    selected=[r for r in rows if r["index"] in set(g["indices"])]
+    labels={label(r) for r in selected}
+    bonds=[b for b in hb if b["donor"] in labels or b["acceptor"] in labels]
+    st.markdown(f'**{g["assignment"]} — {g["chain"]}:{g["start"]}–{g["end"]}**')
+    st.write(EXPLANATIONS[g["code"]])
+    a,b,c=st.columns(3)
+    a.metric("Residues",g["length"])
+    b.metric("DSSP ASA sum (Å²)",g["asa_A2"])
+    c.metric("H-bond candidates",len(bonds))
+    if g["orientation"]: st.write("Bridge orientation:",g["orientation"])
+    with st.expander("Residue assignments and backbone H-bond candidates"):
+        st.dataframe(selected,hide_index=True,use_container_width=True)
+        st.dataframe(bonds,hide_index=True,use_container_width=True)
+
+def md_page():
+    st.header("Molecular dynamics trajectories")
+    st.write("Analyse existing GROMACS or other compatible trajectories. This module does not run a simulation.")
+    st.warning("Make the protein whole and remove periodic-boundary jumps before analysis. Topology and trajectory must have identical atom order. Verify your input externally; PanBio does not infer PBC corrections.")
+    a,b=st.columns(2)
+    top=a.file_uploader("Matching topology / coordinates (PDB or GRO)",type=["pdb","gro"],key="mdtop")
+    traj=b.file_uploader("Trajectory (XTC, TRR or DCD)",type=["xtc","trr","dcd"],key="mdtraj")
+    a,b,c=st.columns(3)
+    stride=a.number_input("Frame stride",min_value=1,max_value=10000,value=1,step=1)
+    cap=b.number_input("Maximum sampled frames",min_value=1,max_value=500,value=200,step=10)
+    sec=c.checkbox("Secondary structure per frame",value=True)
+    st.caption("Cloud limits: 15 MB topology, 200 MB trajectory, 100,000 total atoms, 20,000 protein atoms, 500 sampled frames.")
+    if st.button("Analyse trajectory",type="primary"):
+        st.session_state.pop("md_result",None)
+        if not top or not traj: st.error("Select both files.")
+        else:
+            try:
+                with st.spinner("Reading sampled protein frames and calculating observables..."):
+                    result=analyse_trajectory(top.getvalue(),Path(top.name).suffix.lower(),
+                                              traj.getvalue(),Path(traj.name).suffix.lower(),
+                                              stride=int(stride),max_frames=int(cap),secondary=sec)
+                st.session_state["md_result"]=(top.name,traj.name,result)
+            except Exception as e: st.error(str(e))
+    if "md_result" not in st.session_state: return
+    tn,fn,result=st.session_state["md_result"]
+    st.subheader(f"Results: {fn}")
+    st.caption(f"Topology: {tn} · stride {result['stride']} · C-alpha fit to first sampled frame")
+    a,b,c=st.columns(3)
+    a.metric("Sampled frames",result["n_frames"]);b.metric("Protein atoms",result["n_protein_atoms"]);c.metric("C-alpha atoms",result["n_ca"])
+    if result["cap_reached"]: st.info("Sampled-frame cap reached. The trajectory may contain additional frames.")
+    frames=result["frames"]; residues=result["residues"]
+    if len(frames)<2: st.warning("RMSF from one frame is zero by definition; it is not a measure of flexibility.")
+    x=[r["sampled_frame"] for r in frames]
+    for key,title in [("RMSD_nm","C-alpha RMSD"),("Rg_nm","Protein radius of gyration")]:
+        show_svg(xy_svg(x,[r[key] for r in frames],title,"Sampled source frame","nm"),key+".svg")
+    show_svg(xy_svg([r["residue_index"] for r in residues],[r["RMSF_nm"] for r in residues],
+                    "C-alpha RMSF","Protein topology residue index (0-based)","nm"),"RMSF_nm.svg")
+    if "helix_pct" in frames[0]:
+        st.subheader("Secondary structure composition")
+        st.line_chart(frames,x="sampled_frame",y=["helix_pct","strand_pct","coil_pct"])
+        for key,title in [("helix_pct","Helical fraction"),("strand_pct","Beta-strand fraction"),("coil_pct","Coil fraction")]:
+            if any(r["DSSP_assigned_residues"] for r in frames):
+                with st.expander(f"{title} — SVG"):
+                    show_svg(xy_svg(x,[r[key] for r in frames],title,"Sampled source frame","%"),key+".svg")
+        st.caption("MDTraj simplified DSSP (H/E/C); non-assigned NA residues excluded from percentages. Not the external mkdssp output.")
+    st.dataframe(frames,hide_index=True,use_container_width=True);export(frames,"trajectory_frames.csv")
+    st.dataframe(residues,hide_index=True,use_container_width=True);export(residues,"trajectory_rmsf.csv")
+    st.caption("RMSD relative to first sampled frame; RMSF about the fitted mean; Rg mass-weighted across protein atoms. Units: nm; XTC/TRR time in ps when present. DCD uses frame index. Neither a plateau nor low RMSD alone proves equilibrium.")
+
+def methods_page():
+    st.header("Methods & learning")
+    st.markdown("""
+**Secondary structure:** DSSP derives assignments from coordinates and empirical backbone hydrogen bonds. Beta-bridge orientation follows the case of the DSSP bridge label. Topology SVG arrows indicate N-to-C sequence direction; sheet links are derived from reported residue bridge pairs, not from sequence proximity.
+
+**Beta-turn candidates:** Four peptide-connected residues; Cα(i)–Cα(i+3) < 7 Å; central residues non-helical, at least one not a beta strand/bridge. Ideal central phi/psi angles identify I, II, I′, II′ and VIII using three angles within 30° and the fourth within 45°. Closest matching angular template wins. Cis peptide candidates and unmatched geometries remain unclassified; this is a restricted classification, not a complete BetaTurnLib implementation.
+
+**Geometry:** Phi/psi are computed from backbone coordinates; incomplete termini and chain breaks are omitted. DSSP ASA is absolute accessible surface area, not an MD SASA time series. B-factors are coordinate-file annotations, not direct flexibility or stability measurements. The Ramachandran plot is not a validation/outlier model.
+
+**Interactions:** DSSP backbone donor/acceptor candidates use its empirical energy threshold < −0.5 kcal/mol. Salt bridge, disulfide and nonpolar contact screens use distance cutoffs of 4.0, 2.3 and 4.5 Å respectively. These are candidate geometries, not binding energies. Side-chain hydrogen-bond chemistry, protonation, solvent and ligand bonding are not fully resolved.
+
+**Dynamics:** Protein atoms are retained, C-alpha atoms are used for least-squares fitting to the first sampled frame; RMSF is measured about the fitted mean. Rg uses atomic masses. MDTraj simplified DSSP is optional. Correct periodic-boundary conditions and verify atom order before upload.
+
+**Scientific limits:** No thermodynamic stability, binding affinity, causal biological effect or convergence is inferred automatically. All static analyses use the supplied first coordinate model. No fabricated fallback data.
+""")
+    st.write("DSSP code explanations")
+    st.table([{"Code":code,"Assignment":SS[code],"Interpretation":EXPLANATIONS[code]} for code in SS])
+    st.markdown("[Kabsch & Sander, 1983](https://doi.org/10.1002/bip.360221211) · [DSSP](https://github.com/PDB-REDO/dssp) · [Beta-turn classification](https://pmc.ncbi.nlm.nih.gov/articles/PMC3357447/) · [MDTraj analysis reference](https://mdtraj.readthedocs.io/en/stable/analysis.html) · [3Dmol.js](https://3dmol.org/)")
+
+if page=="MD trajectories":
+    md_page()
+elif page=="Methods & learning":
+    methods_page()
+elif "result" not in st.session_state:
+    st.info("Enter a PDB ID or upload a PDB coordinate file, then select Analyse structure. The MD module is independently accessible.")
 else:
     name,rows,bridges,hb,raw,data=st.session_state["result"]
     st.subheader(name)
     chains=sorted({r["chain"] for r in rows})
-    chain=st.selectbox("Chain",["All chains"]+chains)
+    chain=st.selectbox("Chain filter",["All chains"]+chains,key="chain_filter")
     selected=[r for r in rows if chain=="All chains" or r["chain"]==chain]
     ids={r["index"] for r in selected}
+    labs={label(r) for r in selected}
+    all_groups=elements(rows)
+    groups=[g for g in all_groups if g["chain"]==chain or chain=="All chains"]
     subset=[b for b in bridges if b["a"] in ids or b["b"] in ids]
-    a,b,c=st.columns(3);a.metric("Assigned records",len(selected));b.metric("Alpha-helical residues",sum(r["code"]=="H" for r in selected));c.metric("Beta-bridge pairs",len(subset))
-    tab1,tab2,tab3,tab4=st.tabs(["Secondary structure","Beta orientation","Interactions","Methods & learning"])
-    with tab1:
-        show_svg(sequence_svg(selected),"panbio_sequence.svg")
-        st.dataframe(selected,hide_index=True,use_container_width=True)
-        st.download_button("Residues CSV",csv_bytes(selected),"residues.csv","text/csv")
-        st.download_button("Raw DSSP",raw,"structure.dssp","text/plain")
-        pick=st.selectbox("Explore residue",selected,format_func=lambda r:f'{r["chain"]}:{r["residue"]} {r["aa"]}')
-        st.write(pick["assignment"],"•",pick["orientation"] or "No orientation assigned")
-        st.caption("Unassigned does not establish flexibility; DSSP T is not a beta-turn subtype.")
-    with tab2:
-        if subset:
-            show_svg(bridge_svg(subset),"panbio_beta_pairs.svg")
-            st.dataframe(subset,hide_index=True)
-            st.download_button("Beta pairs CSV",csv_bytes(subset),"beta_pairs.csv","text/csv")
-        else: st.info("No beta bridges reported for the selected chain.")
-        st.caption("Pair orientation is read from DSSP bridge labels. A mixed strand can participate in both kinds of relationship.")
-    with tab3:
-        st.subheader("DSSP backbone hydrogen-bond candidates (all chains)")
-        st.dataframe(hb,hide_index=True)
-        st.download_button("Backbone H-bond CSV",csv_bytes(hb),"backbone_hbonds.csv","text/csv")
-        st.caption("DSSP empirical energy threshold < −0.5 kcal/mol; not a measured binding energy.")
-        if st.button("Calculate protein geometric contacts"):
-            try:
-                with st.spinner("Screening contacts..."): st.session_state["contacts"]=(name,contact_screen(data))
-            except Exception as e: st.error(str(e))
-        if st.session_state.get("contacts",(None,))[0]==name:
-            contacts=st.session_state["contacts"][1]
-            st.dataframe(contacts,hide_index=True)
-            st.download_button("Contacts CSV",csv_bytes(contacts),"contacts.csv","text/csv")
-        st.caption("Candidate geometry only: salt bridge ≤4 Å; nonpolar carbon ≤4.5 Å; S–S ≤2.3 Å. All chains, first model.")
-    with tab4:
-        st.markdown("**Interpretation**\n\nDSSP assignments describe a coordinate model, not a trajectory. Helix and sheet patterns reflect backbone geometry and hydrogen bonding. Bridge orientation is pairwise, not a claim that every strand in a sheet shares one direction. Contacts do not establish thermodynamic stability or biological causation.\n\n[Original DSSP paper](https://doi.org/10.1002/bip.360221211) · [DSSP engine](https://github.com/PDB-REDO/dssp)")
-        st.write(SS)
+    group_pairs=element_bridges(all_groups,subset)
+    a,b,c,d=st.columns(4)
+    a.metric("Assigned records",len(selected))
+    b.metric("Alpha-helical residues",sum(r["code"]=="H" for r in selected))
+    c.metric("Beta-bridge pairs",len(subset))
+    d.metric("Structural elements",len(groups))
+
+    if page=="Structure explorer":
+        st.header("Interactive structure explorer")
+        a,b=st.columns([3,2])
+        with b:
+            codes=st.multiselect("DSSP classes to highlight",list(SS),format_func=lambda k:SS[k])
+            filtered=[g for g in groups if not codes or g["code"] in codes]
+            options=["Entire selected structure"]+[g["element"] for g in filtered]
+            pick=st.selectbox("Focus element",options)
+            g=next((g for g in filtered if g["element"]==pick),None)
+            if g: element_detail(g,rows,hb)
+            else:
+                st.caption("Select a class or element to highlight it in the 3D viewer.")
+                st.dataframe([{"Assignment":SS[k],"Residues":sum(r["code"]==k for r in selected)} for k in SS],hide_index=True)
+        with a:
+            focus=g["indices"] if g else [r["index"] for r in selected if not codes or r["code"] in codes]
+            if not focus: st.warning("No matching residues in this chain.")
+            render(data,rows,focus)
+        st.caption("Cartoon geometry is rendered by 3Dmol; colours follow actual DSSP assignments. Non-selected protein residues are grey.")
+        show_svg(topology_svg(selected),"panbio_topology.svg")
+
+    elif page=="Secondary structure":
+        st.header("Secondary structure and residue topology")
+        show_svg(topology_svg(selected),"panbio_topology.svg")
+        st.dataframe(clean(groups),hide_index=True,use_container_width=True);export(clean(groups),"elements.csv")
+        g=choose_element(groups,"ss_element")
+        a,b=st.columns([3,2])
+        with a: render(data,rows,g["indices"])
+        with b: element_detail(g,rows,hb)
+        with st.expander("Full residue assignment map and raw DSSP"):
+            show_svg(sequence_svg(selected),"panbio_sequence.svg")
+            st.dataframe(selected,hide_index=True,use_container_width=True);export(selected,"residues.csv")
+            st.download_button("Download raw DSSP",raw,"structure.dssp","text/plain")
+
+    elif page=="Beta-sheet topology":
+        st.header("Parallel and antiparallel beta-strand relationships")
+        if not group_pairs:
+            st.info("No DSSP beta bridges associated with this chain.")
+        else:
+            show_svg(sheet_svg(group_pairs),"panbio_sheet_relationships.svg")
+            st.dataframe(group_pairs,hide_index=True,use_container_width=True);export(group_pairs,"strand_relationships.csv")
+            gp=st.selectbox("Select strand relationship",group_pairs,format_func=lambda r:f'{r["element_a"]} ↔ {r["element_b"]} | {r["orientation"]}')
+            selected_groups=[g for g in all_groups if g["element"] in (gp["element_a"],gp["element_b"])]
+            focus={i for g in selected_groups for i in g["indices"]}
+            a,b=st.columns([3,2])
+            with a: render(data,rows,focus)
+            with b:
+                st.write("**Orientation:**",gp["orientation"])
+                st.write("Parallel: same N→C direction. Antiparallel: opposite N→C directions.")
+                st.metric("Reported residue bridge pairs",gp["bridge_pairs"])
+                st.dataframe(clean(selected_groups),hide_index=True)
+                st.dataframe([v for v in subset if v["a"] in focus and v["b"] in focus and v["orientation"]==gp["orientation"]],hide_index=True)
+            with st.expander("Individual DSSP bridge pairs"):
+                show_svg(bridge_svg(subset),"panbio_beta_pairs.svg")
+                st.dataframe(subset,hide_index=True,use_container_width=True);export(subset,"beta_pairs.csv")
+        st.caption("Pairwise bridge evidence does not imply a single orientation for an entire sheet; both directions may coexist.")
+
+    elif page=="Loops & beta turns":
+        st.header("Loops, bends and geometric beta-turn candidates")
+        loops=[g for g in groups if g["code"] in "-STP"]
+        if loops:
+            st.dataframe(clean(loops),hide_index=True,use_container_width=True);export(clean(loops),"nonhelical_elements.csv")
+        else: st.info("No loop-like DSSP elements in this chain.")
+        try:
+            geometry,turns=get_geometry(data,rows)
+            turns=[t for t in turns if t["start"] in labs]
+            if turns:
+                st.write("**Candidate beta-turn types**")
+                counts=Counter(t["type"] for t in turns)
+                st.dataframe([{"Type":k,"Candidates":v} for k,v in sorted(counts.items())],hide_index=True)
+                st.dataframe(clean(turns),hide_index=True,use_container_width=True);export(clean(turns),"beta_turn_candidates.csv")
+                t=st.selectbox("Select a four-residue turn",turns,format_func=lambda r:f'{r["start"]} → {r["end"]} | {r["type"]}')
+                a,b=st.columns([3,2])
+                with a: render(data,rows,t["indices"])
+                with b:
+                    st.metric("C-alpha end distance (Å)",t["CA_distance_A"])
+                    st.write("**Candidate type:**",t["type"])
+                    st.table([{"Position":"i+1","Phi (°)":t["phi_i1"],"Psi (°)":t["psi_i1"]},{"Position":"i+2","Phi (°)":t["phi_i2"],"Psi (°)":t["psi_i2"]}])
+                    st.write("Candidates can overlap. This is a geometric classification, not a stability estimate.")
+            else: st.info("No candidates satisfied the stated beta-turn geometry criteria.")
+        except Exception as e: st.error(f"Geometry analysis: {e}")
+        if loops:
+            g=choose_element(loops,"loop_element")
+            with st.expander("Inspect an individual loop-like element"):
+                render(data,rows,g["indices"]);element_detail(g,rows,hb)
+
+    elif page=="Interactions":
+        st.header("Intramolecular interaction explorer")
+        bonds=[b for b in hb if b["donor"] in labs or b["acceptor"] in labs]
+        kind=st.radio("Interaction type",["Backbone hydrogen bonds","Geometric contacts"],horizontal=True)
+        if kind=="Backbone hydrogen bonds":
+            st.dataframe(bonds,hide_index=True,use_container_width=True);export(bonds,"backbone_hbonds.csv")
+            if bonds:
+                bond=st.selectbox("Select donor → acceptor",bonds,format_func=lambda b:f'{b["donor"]} → {b["acceptor"]} | {b["dssp_energy_kcal_mol"]} kcal/mol')
+                a,b=(bond["donor"],"N"),(bond["acceptor"],"O")
+                focus=[r["index"] for r in rows if label(r) in (a[0],b[0])]
+                render(data,rows,focus,link_for(data,a,b))
+                st.caption("Gold connector represents donor N to acceptor O, not an explicit hydrogen atom. DSSP energy is empirical, not binding energy.")
+            else: st.info("No DSSP backbone H-bond candidates for this selection.")
+        else:
+            if st.button("Calculate protein geometric contacts"):
+                try:
+                    with st.spinner("Screening contacts..."): st.session_state["contacts"]=contact_screen(data)
+                except Exception as e: st.error(str(e))
+            if "contacts" in st.session_state:
+                contacts=[r for r in st.session_state["contacts"] if contact_atom(r["atom_a"])[0] in labs or contact_atom(r["atom_b"])[0] in labs]
+                kinds=sorted({r["type"] for r in contacts})
+                if kinds:
+                    types=st.multiselect("Contact classes",kinds,default=kinds)
+                    contacts=[r for r in contacts if r["type"] in types]
+                st.dataframe(contacts,hide_index=True,use_container_width=True);export(contacts,"contacts.csv")
+                if contacts:
+                    i=st.number_input("Inspect contact row (1-based)",min_value=1,max_value=len(contacts),value=1,step=1)
+                    contact=contacts[int(i)-1];a,b=contact_atom(contact["atom_a"]),contact_atom(contact["atom_b"])
+                    focus=[r["index"] for r in rows if label(r) in (a[0],b[0])]
+                    st.write("**",contact["type"],"**",f' — {contact["distance_A"]} Å')
+                    render(data,rows,focus,link_for(data,a,b))
+            st.caption("Geometric candidates only: salt bridge ≤4 Å; nonpolar carbon ≤4.5 Å; S–S ≤2.3 Å. No thermodynamic stability is inferred.")
+
+    elif page=="Structural geometry":
+        st.header("Backbone geometry and exposure")
+        try:
+            geometry,_=get_geometry(data,rows)
+            geometry=[r for r in geometry if r["residue"] in labs]
+            if geometry:
+                show_svg(rama_svg(geometry),"panbio_ramachandran.svg")
+                st.dataframe(geometry,hide_index=True,use_container_width=True);export(geometry,"backbone_geometry.csv")
+                pick=st.selectbox("Inspect backbone torsion",geometry,format_func=lambda r:f'{r["residue"]} {r["aa"]} | phi {r["phi_deg"]}°, psi {r["psi_deg"]}°')
+                render(data,rows,[r["index"] for r in selected if label(r)==pick["residue"]])
+                finite_b=[r for r in geometry if r["CA_B_factor_A2"] is not None]
+                if finite_b:
+                    show_svg(xy_svg(range(1,len(finite_b)+1),[r["CA_B_factor_A2"] for r in finite_b],"C-alpha B-factor","Selected geometry record","Å²"),"CA_B_factor.svg")
+            else: st.info("No complete phi/psi pairs for the selected chain.")
+        except Exception as e: st.error(str(e))
+        show_svg(xy_svg([r["index"] for r in selected],[r["asa_A2"] for r in selected],"DSSP solvent-accessible area","DSSP residue index","Å²"),"DSSP_ASA.svg")
+        st.caption("Absolute ASA and coordinate-file B-factors are structural observables, not folding free energies. Ramachandran plot does not provide statistically validated allowed regions.")

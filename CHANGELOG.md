@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.0 — Integrated research and teaching preview
+Add interactive DSSP-coloured 3D structure viewer, linked element and interaction selection, scientific topology and strand relationship SVGs, restricted beta-turn candidate classification, Ramachandran/ASA/B-factor geometry, and bounded MDTraj trajectory observables. Add regression tests for structural grouping, plots, templates, HTML and rigid-body translation. Not a validated thermodynamic or complete interaction platform.
+
 ## 0.1.2
 Detect DSSP version and supported CLI options; avoid unsupported `--components` on older DSSP 4, try a private libcifpp resource directory, recover from unsupported output-format options, and report engine version and diagnostics. Add mocked regression coverage for legacy and modern invocations.
 
