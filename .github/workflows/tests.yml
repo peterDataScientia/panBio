@@ -1,0 +1,17 @@
+name: PanBio tests
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: python -m compileall -q panbio app.py
+      - run: python -m unittest discover -s tests -v
+      - run: sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y dssp
+      - run: |
+          curl --fail --location --max-time 45 https://files.rcsb.org/download/1HCK.pdb -o /tmp/1hck.pdb
+          python -c "from panbio.analysis import run_dssp; from pathlib import Path; r,b,h,_=run_dssp(Path('/tmp/1hck.pdb').read_bytes()); assert len(r)>200 and b and h; print(len(r),len(b),len(h))"
