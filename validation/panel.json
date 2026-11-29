@@ -1,0 +1,53 @@
+[
+  {
+    "id": "1HCK",
+    "protein": "CDK2",
+    "expect": [
+      "alpha",
+      "beta"
+    ]
+  },
+  {
+    "id": "1MBN",
+    "protein": "Myoglobin",
+    "expect": [
+      "alpha"
+    ]
+  },
+  {
+    "id": "1UBQ",
+    "protein": "Ubiquitin",
+    "expect": [
+      "antiparallel"
+    ]
+  },
+  {
+    "id": "1TIM",
+    "protein": "Triosephosphate isomerase",
+    "expect": [
+      "parallel"
+    ]
+  },
+  {
+    "id": "1LYZ",
+    "protein": "Lysozyme",
+    "expect": [
+      "disulfide"
+    ]
+  },
+  {
+    "id": "3O96",
+    "protein": "AKT1",
+    "expect": [
+      "alpha",
+      "beta"
+    ]
+  },
+  {
+    "id": "4F3I",
+    "protein": "BRD4 BD1",
+    "expect": [
+      "alpha"
+    ]
+  }
+]

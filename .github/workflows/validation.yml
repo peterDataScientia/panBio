@@ -1,0 +1,29 @@
+name: PanBio structural validation
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  structural-benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y dssp libcifpp-data
+      - name: Benchmark experimental PDB structures
+        run: python -m validation.benchmark --output validation/results
+      - name: Publish report to workflow summary
+        if: always()
+        run: |
+          if [ -f validation/results/report.md ]; then cat validation/results/report.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Preserve raw inputs and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: panbio-structural-validation
+          path: validation/results/
+          if-no-files-found: warn

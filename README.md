@@ -44,3 +44,6 @@ Run `python -m unittest discover -s tests -v`. Unit fixtures check the classic D
 - **Geometry:** coordinate-derived phi/psi, absolute DSSP ASA, C-alpha B-factors, Ramachandran SVG; no validated allowed-region or free-energy model.
 - **MD trajectories:** matching PDB/GRO topology and XTC/TRR/DCD; protein-only, C-alpha alignment to first sampled frame, RMSD, RMSF, mass-weighted Rg about the centre of mass and optional simplified DSSP with CSV and SVG exports. Distances in nm. PBC corrections must be performed externally. Limits: 15 MB topology, 200 MB trajectory, 100,000 total atoms, 20,000 protein atoms, 500 sampled frames. See https://mdtraj.readthedocs.io/en/stable/analysis.html.
 - **Learning:** explanations and scope limitations in each module.
+
+## Phase 1 structural verification
+Run `python -m validation.benchmark` to benchmark seven experimental PDB structures, compare raw DSSP extraction against Biopython, cross-check cysteine distances and preserve all diagnostics. See [validation protocol](validation/README.md) and [workflow results](https://github.com/peterDataScientia/panBio/actions/workflows/validation.yml). This is implementation verification, not independent scientific validation.
