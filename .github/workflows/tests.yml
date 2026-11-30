@@ -17,3 +17,21 @@ jobs:
           python -c "from panbio.analysis import run_dssp; from pathlib import Path; r,b,h,_=run_dssp(Path('/tmp/1hck.pdb').read_bytes()); assert len(r)>200 and b and h; print(len(r),len(b),len(h))"
       - run: |
           python -c "from pathlib import Path; from panbio.analysis import run_dssp; r,b,h,_=run_dssp(Path('/tmp/1hck.pdb').read_bytes(),force_ccd=True); assert len(r)>200 and b and h; print('Explicit CCD fallback:',len(r),len(b),len(h))"
+
+      - name: Smoke test Top8000 on experimental CDK2 (1HCK)
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from collections import Counter
+          from panbio.stereochemistry import backbone_records, reference_grid, assess, reference_svg, TABLES
+          rows = backbone_records(Path('/tmp/1hck.pdb').read_bytes())
+          grids = {k: reference_grid(k) for k in TABLES}
+          results = assess(rows, grids)
+          counts = Counter(r['rama_class'] for r in results)
+          print('Residues:', len(rows), 'Ramachandran:', dict(counts))
+          print('Peptide geometry:', dict(Counter(r['peptide_class'] for r in rows)))
+          assert len(rows) > 200 and sum(counts[k] for k in ('Favored','Allowed','Outlier')) > 200
+          for k, grid in grids.items():
+              assert grid.shape == (180,180)
+              assert reference_svg(k, grid, results).endswith('</svg>')
+          PY
