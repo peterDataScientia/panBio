@@ -16,7 +16,12 @@ def configure_figures(width=130,height=100,scale=1.0,color="#184E77"):
     _OPTIONS.set((float(width),float(height),float(scale),color))
 
 def _label(text):
-    return str(text).replace(" (degrees)"," [°]").replace(" (°)"," [°]").replace("Å²","[Å²]") if str(text)=="Å²" else str(text).replace(" (degrees)"," [°]").replace(" (°)"," [°]")
+    # Figentra normalizes its known units; PanBio additionally uses ns and ps.
+    text=str(text)
+    for unit in ("degrees","°","ns","ps","Å²","A²","nm²"):
+        if text.endswith(" ("+unit+")"):
+            text=text[:-(len(unit)+3)]+" ["+("°" if unit=="degrees" else unit)+"]"
+    return text
 
 def _render(draw,xlabel,ylabel,equal=False):
     w,h,scale,color=_OPTIONS.get() or (*APPROVED_STYLE["size_mm"],1.0,"#184E77")
