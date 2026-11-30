@@ -35,3 +35,24 @@ jobs:
               assert grid.shape == (180,180)
               assert reference_svg(k, grid, results).endswith('</svg>')
           PY
+
+      - name: Install browser test dependencies
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Browser smoke test
+        run: |
+          mkdir -p browser-artifacts
+          streamlit run app.py --server.headless true --server.port 8501 > browser-artifacts/streamlit.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8501/_stcore/health; then break; fi
+            sleep 1
+          done
+          python validation/browser_smoke.py
+      - name: Preserve browser verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: panbio-browser-verification
+          path: browser-artifacts/
+          if-no-files-found: warn
