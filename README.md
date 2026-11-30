@@ -1,6 +1,6 @@
 # PanBio — Molecular Structure Intelligence
 
-Version **0.2.1** | SVG-first scientific web application.
+Version **0.3.0** | SVG-first scientific web application.
 
 PanBio connects coordinate-derived protein annotations with explanations for computational chemists. PanBio accepts PDB uploads or RCSB PDB identifiers, runs the installed DSSP engine, displays residue assignments, identifies beta-bridge orientation, and exports SVG and CSV. It also screens protein atom coordinates for selected geometric contacts. The integrated research and teaching preview now includes a linked 3Dmol viewer, structural element tables, topology and strand-relationship SVG, geometric beta-turn candidates, Ramachandran and ASA plots, interaction inspection, and bounded trajectory analysis.
 
@@ -41,9 +41,16 @@ Run `python -m unittest discover -s tests -v`. Unit fixtures check the classic D
 - **Secondary structure and sheets:** sequence topology, structural elements with actual residue ranges, N→C strand arrows, grouped and individual DSSP bridge relationships, SVG/CSV exports.
 - **Loops and turns:** four-residue, peptide-connected geometric candidates, central non-helical geometry, C-alpha end distance <7 Å, five classical templates (I/II/I'/II'/VIII); cis peptides and other geometries remain unclassified. See https://pmc.ncbi.nlm.nih.gov/articles/PMC3357447/.
 - **Interactions:** inspect actual residue/atom pairs from DSSP backbone candidates and distance-based geometric screens. No inferred binding energies.
-- **Geometry:** coordinate-derived phi/psi, absolute DSSP ASA, C-alpha B-factors, Ramachandran SVG; no validated allowed-region or free-energy model.
+- **Geometry:** coordinate-derived phi/psi, absolute DSSP ASA, C-alpha B-factors, Ramachandran SVG plus separate empirical Top8000 assessment; no independently validated numerical equivalence or free-energy model.
 - **MD trajectories:** matching PDB/GRO topology and XTC/TRR/DCD; protein-only, C-alpha alignment to first sampled frame, RMSD, RMSF, mass-weighted Rg about the centre of mass and optional simplified DSSP with CSV and SVG exports. Distances in nm. PBC corrections must be performed externally. Limits: 15 MB topology, 200 MB trajectory, 100,000 total atoms, 20,000 protein atoms, 500 sampled frames. See https://mdtraj.readthedocs.io/en/stable/analysis.html.
 - **Learning:** explanations and scope limitations in each module.
 
 ## Phase 1 structural verification
 Run `python -m validation.benchmark` to benchmark seven experimental PDB structures, compare raw DSSP extraction against Biopython, cross-check cysteine distances and preserve all diagnostics. See [validation protocol](validation/README.md) and [workflow results](https://github.com/peterDataScientia/panBio/actions/workflows/validation.yml). This is implementation verification, not independent scientific validation.
+
+## Backbone stereochemistry (experimental assessment)
+The Structural geometry page adds a first-model canonical-residue coordinate audit independent of DSSP, with separate phi, psi and incoming omega, cis/trans/twisted flags, and assessment coverage. Missing/disordered defining backbone atoms are conservatively skipped; peptide connectivity is screened by explicit first-model TER boundaries and C–N distance (0.9–1.8 Å) between adjacent parsed canonical residues. Reused residue identifiers across TER are excluded from torsion calculation. Noncanonical/alternate conformer reconstruction is not supported. The torsion inspector highlights four defining atoms in the 3D viewer. Boundary values ±30 and ±150 are treated as twisted. This is not an all-atom clashscore implementation.
+
+Enabled-by-default, optional Top8000 assessment retrieves the six unmodified Richardson Lab reference grids at pinned commit 7b0c33dd2885380f44c49ede639d84d5e87abad9, verifies Git blob digests and uses periodic bilinear interpolation. Sparse grid bins are zero-filled as in CCTBX. Category precedence: Gly, Pro (incoming omega cis-like if |omega|<90), pre-Pro, Ile/Val, general. Favored score >=0.02; allowed lower limits: general 0.0005, cis-Pro 0.002, others 0.001. The plotted SVG shows grid-cell regions, not exact interpolated contour lines. If retrieval or verification fails, no assessment is generated. The reference scores are empirical contour values, not probabilities of a model being correct or free energies.
+
+References: Williams et al. (2018), https://doi.org/10.1002/pro.3330; CCTBX implementation https://github.com/cctbx/cctbx_project/blob/master/mmtbx/validation/ramalyze.py; reference data © Richardson Laboratory and contributors, CC BY 4.0, https://github.com/rlabduke/reference_data. Independent comparison against CCTBX/wwPDB and real-structure tests are required before claiming validated numerical equivalence. No full MolProbity score, hydrogen placement, clashscore, or rotamer validation is implemented by this change.
