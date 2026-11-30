@@ -176,28 +176,5 @@ def assess(records,grids):
     return out
 
 def reference_svg(category,grid,rows):
-    from .plots import start
-    from .svg import esc
-    p=start(650,650,"PanBio | "+category+" Ramachandran","Top8000 grid cells; points scored by periodic bilinear interpolation.")
-    l,t,s=85,75,510
-    colors={"Favored":"#85bda0","Allowed":"#dceee2","Outlier":"#ffffff"}
-    # Render empirical grid as run-length SVG rectangles, not artificial contours.
-    for j in range(180):
-        i=0
-        while i<180:
-            kind=score_class(category,float(grid[i,j]))
-            k=i+1
-            while k<180 and score_class(category,float(grid[k,j]))==kind: k+=1
-            if kind!="Outlier":
-                p.append(f'<rect x="{l+i*s/180:.4f}" y="{t+(179-j)*s/180:.4f}" width="{(k-i)*s/180:.4f}" height="{s/180:.4f}" fill="{colors[kind]}"/>')
-            i=k
-    for v in range(-180,181,60):
-        x=l+(v+180)/360*s;y=t+(180-v)/360*s
-        p.append(f'<path d="M{x} {t} V{t+s} M{l} {y} H{l+s}" stroke="#9aa8b5" stroke-opacity=".35" fill="none"/><text x="{x}" y="{t+s+17}" font-size="11" text-anchor="middle">{v}</text><text x="{l-10}" y="{y+4}" font-size="11" text-anchor="end">{v}</text>')
-    for r in rows:
-        if r["rama_category"]!=category: continue
-        x=l+(r["phi_deg"]+180)/360*s;y=t+(180-r["psi_deg"])/360*s
-        col="#b42318" if r["rama_class"]=="Outlier" else "#174c82"
-        p.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="3" fill="{col}"><title>{esc(r["residue"]+" "+r["rama_class"])}</title></circle>')
-    p.append(f'<rect x="{l}" y="{t}" width="{s}" height="{s}" fill="none" stroke="#263747"/><text x="{l+s/2}" y="630" font-size="14" text-anchor="middle">Phi (degrees)</text><text transform="translate(23 {t+s/2}) rotate(-90)" font-size="14" text-anchor="middle">Psi (degrees)</text></g></svg>')
-    return "".join(p)
+    from .figure_style import rama_plot
+    return rama_plot(rows,category=category,grid=grid,threshold=TABLES[category][2])

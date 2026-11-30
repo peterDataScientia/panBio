@@ -4,7 +4,7 @@ from .analysis import COLORS, SS, label
 from .svg import esc
 
 def start(w,h,title,subtitle):
-    return [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><rect width="100%" height="100%" fill="white"/><g font-family="Arial,sans-serif" fill="#142333"><text x="24" y="28" font-size="21" font-weight="bold">{esc(title)}</text><text x="24" y="49" font-size="13">{esc(subtitle)}</text>']
+    return [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><rect width="100%" height="100%" fill="white"/><g font-family="DejaVu Sans,sans-serif" font-weight="bold" fill="#111111"><text x="24" y="28" font-size="21" font-weight="bold">{esc(title)}</text><text x="24" y="49" font-size="13">{esc(subtitle)}</text>']
 
 def topology_svg(rows, columns=48):
     w=1060; cell=20; left=53; blocks=[]
@@ -57,34 +57,9 @@ def sheet_svg(pairs):
     return "".join(p)+"</g></svg>"
 
 def xy_svg(x,y,title,xlabel,ylabel):
-    import numpy as np
-    x=np.asarray(x,float); y=np.asarray(y,float)
-    ok=np.isfinite(x)&np.isfinite(y); x=x[ok];y=y[ok]
-    if not len(x): raise ValueError("No finite plot values")
-    w,h=800,440; l,r,t,b=82,770,75,365
-    xmin,xmax=float(x.min()),float(x.max()); ymin,ymax=float(y.min()),float(y.max())
-    if xmax==xmin: xmax=xmin+1
-    if ymax==ymin: ymax=ymin+1
-    fx=lambda v:l+(v-xmin)/(xmax-xmin)*(r-l)
-    fy=lambda v:b-(v-ymin)/(ymax-ymin)*(b-t)
-    p=start(w,h,title,"PanBio | observed or calculated input data")
-    for j in range(6):
-        xv=xmin+(xmax-xmin)*j/5; yv=ymin+(ymax-ymin)*j/5
-        p.append(f'<path d="M{fx(xv)} {t} V{b} M{l} {fy(yv)} H{r}" stroke="#e1e7ee" fill="none"/><text x="{fx(xv)}" y="{b+20}" font-size="11" text-anchor="middle">{xv:.3g}</text><text x="{l-9}" y="{fy(yv)+4}" font-size="11" text-anchor="end">{yv:.3g}</text>')
-    coords=" ".join(f"{fx(a):.2f},{fy(c):.2f}" for a,c in zip(x,y))
-    p.append(f'<path d="M{l} {t} V{b} H{r}" stroke="#243747" fill="none"/><polyline points="{coords}" fill="none" stroke="#286eac" stroke-width="2"/>')
-    if len(x)==1:p.append(f'<circle cx="{fx(x[0])}" cy="{fy(y[0])}" r="4" fill="#286eac"/>')
-    p.append(f'<text x="{(l+r)/2}" y="{h-18}" font-size="14" text-anchor="middle">{esc(xlabel)}</text><text transform="translate(23 {(t+b)/2}) rotate(-90)" font-size="14" text-anchor="middle">{esc(ylabel)}</text>')
-    return "".join(p)+"</g></svg>"
+    from .figure_style import line_svg
+    return line_svg(x,y,title,xlabel,ylabel)
 
 def rama_svg(rows):
-    p=start(650,650,"PanBio | Ramachandran plot","Observed backbone torsions; no allowed-region or outlier model is implied.")
-    l,t,s=85,75,510
-    for v in range(-180,181,60):
-        x=l+(v+180)/360*s;y=t+(180-v)/360*s
-        p.append(f'<path d="M{x} {t} V{t+s} M{l} {y} H{l+s}" stroke="#dbe3eb" fill="none"/><text x="{x}" y="{t+s+17}" font-size="11" text-anchor="middle">{v}</text><text x="{l-10}" y="{y+4}" font-size="11" text-anchor="end">{v}</text>')
-    for r in rows:
-        x=l+(r["phi_deg"]+180)/360*s;y=t+(180-r["psi_deg"])/360*s
-        p.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="3" fill="#286eac" fill-opacity=".75"><title>{esc(r["residue"])}</title></circle>')
-    p.append(f'<rect x="{l}" y="{t}" width="{s}" height="{s}" fill="none" stroke="#263747"/><text x="{l+s/2}" y="630" text-anchor="middle" font-size="14">Phi (degrees)</text><text transform="translate(23 {t+s/2}) rotate(-90)" text-anchor="middle" font-size="14">Psi (degrees)</text>')
-    return "".join(p)+"</g></svg>"
+    from .figure_style import rama_plot
+    return rama_plot(rows)

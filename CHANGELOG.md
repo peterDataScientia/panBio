@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.1 — Figentra publication style
+Use Figentra 0.2.0 for quantitative SVG plots, editable text, configurable canvas, font scale and data colour. Preserve native topology and sequence graphics with high-contrast DejaVu Sans typography.
+
 ## 0.3.0 — Backbone stereochemistry
 Add separate phi, psi and incoming omega extraction, explicit TER boundary checks, cis/trans/twisted classification, six pinned and checksum-verified Top8000 reference grids, per-residue empirical scores, coverage reporting, and four-atom inspection in the 3D viewer. Preserve SVG/CSV export. Independent CCTBX equivalence, all-atom clashscore and rotamer validation remain outside this release.
 
