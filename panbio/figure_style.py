@@ -52,6 +52,9 @@ def line_svg(x,y,title,xlabel,ylabel):
     def draw(ax,color):
         ax.plot(np.where(ok,x,np.nan),np.where(ok,y,np.nan),color=color,linewidth=1.8,
                 marker="o" if ok.sum()==1 else None,markersize=6)
+    # Preserve the measured quantity in standalone exports, not merely its unit.
+    if ylabel in ('nm','Å²','%','ps','ns','Å'):
+        ylabel=f'{title} [{ylabel}]'
     return _render(draw,xlabel,ylabel)
 
 def rama_plot(rows,category=None,grid=None,threshold=None):
