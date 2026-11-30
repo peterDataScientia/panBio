@@ -14,7 +14,7 @@ from panbio.structure import elements, element_bridges, structure_geometry, EXPL
 from panbio.plots import topology_svg, sheet_svg, rama_svg, xy_svg
 from panbio.viewer import viewer_html
 from panbio.dynamics import analyse_trajectory
-from panbio.stereochemistry import backbone_records, reference_grid, assess, reference_svg, TABLES
+from panbio.stereochemistry import backbone_records, reference_grid, assess, reference_svg, TABLES, torsion_atoms
 
 st.set_page_config(page_title="PanBio",layout="wide")
 st.title("PanBio")
@@ -89,9 +89,9 @@ if go:
         st.session_state["result"]=(pid.strip().upper() if source=="RCSB PDB ID" else upload.name,rows,bridges,hb,raw,data)
     except Exception as e: st.error(str(e))
 
-def render(data,rows,focus=(),links=()):
+def render(data,rows,focus=(),links=(),highlight_atoms=()):
     try:
-        html=viewer_html(data,rows,focus,links,height,mode,ligands)
+        html=viewer_html(data,rows,focus,links,height,mode,ligands,highlight_atoms)
         components.html(html,height=height+70,scrolling=False)
     except Exception as e:
         st.error(f"3D viewer: {e}")
@@ -343,7 +343,7 @@ else:
     elif page=="Structural geometry":
         st.header("Backbone geometry and exposure")
         st.subheader("Backbone stereochemistry — experimental preview")
-        st.caption("Independent coordinate extraction; first model, canonical residues only. Missing/alternate backbone atoms and disconnected peptide links are not assessed. Omega is assigned to the following residue.")
+        st.caption("First model, canonical residues; explicit TER and distance-screened peptide links. Missing or ambiguous defining atoms are not assessed. Omega is assigned to the following residue.")
         try:
             bb=[r for r in backbone_records(data) if chain=="All chains" or r["chain"]==(chain.strip() or "_")]
             if bb:
@@ -352,7 +352,20 @@ else:
                 st.dataframe(bb,hide_index=True,use_container_width=True)
                 export(bb,"complete_backbone_torsions.csv")
                 st.caption("Cis: |omega| < 30°; trans: |omega| > 150°; other measured values: twisted. These flags are not proof of modelling errors.")
-                if st.checkbox("Enable Top8000 reference assessment (downloads pinned reference grids)"):
+                inspect=st.selectbox("Inspect residue backbone",bb,format_func=lambda r:r["residue"]+" "+r["aa"])
+                kind=st.radio("Torsion",["phi","psi","omega"],horizontal=True)
+                atom_refs=torsion_atoms(inspect,kind)
+                if atom_refs:
+                    angle=inspect["omega_in_deg" if kind=="omega" else kind+"_deg"]
+                    st.metric(kind.capitalize()+" (degrees)",f"{angle:.2f}")
+                    st.write(" → ".join(key+" "+name for key,name in atom_refs))
+                    st.caption("Orange spheres: four defining atoms. Dashed line: central bond. Omega uses the preceding peptide bond.")
+                    focus_keys={key for key,name in atom_refs}
+                    render(data,rows,[r["index"] for r in rows if label(r) in focus_keys],
+                           link_for(data,atom_refs[1],atom_refs[2]),highlight_atoms=atom_refs)
+                else:
+                    st.info("This torsion is undefined or unavailable from unambiguous coordinates.")
+                if st.checkbox("Enable Top8000 reference assessment (downloads pinned reference grids)",value=True):
                     try:
                         grids={k:reference_grid(k) for k in TABLES}
                         evaluated=assess(bb,grids)

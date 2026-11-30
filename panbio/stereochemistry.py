@@ -89,9 +89,9 @@ def interpolate(grid, phi, psi):
                  (1-u)*w*grid[i%180,(j+1)%180]+u*w*grid[(i+1)%180,(j+1)%180])
 
 def atom(res,name):
-    if res is None or res.is_disordered() or name not in res: return None
+    if res is None or res.is_disordered()==2 or name not in res: return None
     a=res[name]
-    if a.is_disordered() or not np.all(np.isfinite(a.coord)): return None
+    if a.is_disordered() or a.get_altloc().strip() or not np.all(np.isfinite(a.coord)): return None
     return a
 
 def connected(left,right):
@@ -107,27 +107,65 @@ def dihedral(*atoms):
     v=degrees(calc_dihedral(*(a.get_vector() for a in atoms)))
     return float(v) if isfinite(v) else None
 
+def pdb_segments(data):
+    """Respect explicit first-model TER records, even if chain IDs are reused."""
+    segments, ambiguous = {}, set()
+    segment=0
+    seen_model=False
+    for line in data.decode("ascii",errors="replace").splitlines():
+        record=line[:6].strip()
+        if record=="MODEL":
+            if seen_model: break
+            seen_model=True
+        elif record=="ENDMDL": break
+        elif record=="TER": segment+=1
+        elif record=="ATOM" and len(line)>=27:
+            try:
+                key=f'{line[21].strip() or "_"}:{int(line[22:26])}{line[26].strip()}'
+            except ValueError:
+                continue
+            if key in segments and segments[key]!=segment: ambiguous.add(key)
+            segments[key]=segment
+    return segments,ambiguous
+
 def backbone_records(data):
     model=next(PDBParser(QUIET=True).get_structure("protein",StringIO(data.decode("ascii",errors="replace"))).get_models())
     records=[]
+    segments,ambiguous=pdb_segments(data)
+    def linked(left,right):
+        a,b=residue_label(left),residue_label(right)
+        return (a in segments and b in segments and a not in ambiguous and b not in ambiguous
+                and segments[a]==segments[b] and connected(left,right))
     for chain in model:
         residues=list(chain)
         for i,res in enumerate(residues):
             if not is_aa(res,standard=True) or res.id[0]!=" ": continue
             prev=residues[i-1] if i else None
             nxt=residues[i+1] if i+1<len(residues) else None
-            if prev is not None and (not is_aa(prev,standard=True) or prev.id[0]!=" " or not connected(prev,res)): prev=None
-            if nxt is not None and (not is_aa(nxt,standard=True) or nxt.id[0]!=" " or not connected(res,nxt)): nxt=None
-            n,ca,c=(atom(res,k) for k in ("N","CA","C"))
+            if prev is not None and (not is_aa(prev,standard=True) or prev.id[0]!=" " or not linked(prev,res)): prev=None
+            if nxt is not None and (not is_aa(nxt,standard=True) or nxt.id[0]!=" " or not linked(res,nxt)): nxt=None
+            n,ca,c=(atom(res,k) for k in ("N","CA","C")) if residue_label(res) not in ambiguous else (None,None,None)
             phi=dihedral(atom(prev,"C"),n,ca,c)
             psi=dihedral(n,ca,c,atom(nxt,"N"))
             omega=dihedral(atom(prev,"CA"),atom(prev,"C"),n,ca)
             category=rama_category(res.resname,nxt.resname if nxt is not None else None,omega) if phi is not None and psi is not None else None
             records.append(dict(residue=residue_label(res),chain=chain.id.strip() or "_",aa=res.resname,
                                 preceding_residue=residue_label(prev) if prev is not None else None,
+                                following_residue=residue_label(nxt) if nxt is not None else None,
                                 phi_deg=phi,psi_deg=psi,omega_in_deg=omega,
                                 peptide_class=peptide_class(omega),rama_category=category))
     return records
+
+def torsion_atoms(record, kind):
+    key=record["residue"]
+    prev,nxt=record["preceding_residue"],record["following_residue"]
+    if kind=="phi" and record["phi_deg"] is not None:
+        return [(prev,"C"),(key,"N"),(key,"CA"),(key,"C")]
+    if kind=="psi" and record["psi_deg"] is not None:
+        return [(key,"N"),(key,"CA"),(key,"C"),(nxt,"N")]
+    if kind=="omega" and record["omega_in_deg"] is not None:
+        return [(prev,"CA"),(prev,"C"),(key,"N"),(key,"CA")]
+    return []
 
 def assess(records,grids):
     out=[]

@@ -20,13 +20,14 @@ def first_model(data):
             lines.append(line)
     return "\n".join(lines)+"\nEND\n"
 
-def viewer_html(data,rows,focus=(),links=(),height=520,mode="Cartoon",show_ligands=True):
+def viewer_html(data,rows,focus=(),links=(),height=520,mode="Cartoon",show_ligands=True,highlight_atoms=()):
     focus=set(focus)
     styles=[]
     for r in rows:
         sel=selection(label(r))
         color=COLORS[r["code"]] if not focus or r["index"] in focus else "#c9d1da"
         styles.append([sel,color,r["index"] in focus])
+    highlights=[dict(selection(key),atom=name) for key,name in highlight_atoms]
     template = """<!doctype html><html><head><meta charset="utf-8">
 <script src="https://cdn.jsdelivr.net/npm/3dmol@2.5.5/build/3Dmol-min.js"></script>
 <style>body{margin:0;font:13px Arial;color:#162638}#view{position:relative;width:100%;height:HEIGHTpx;background:white;border:1px solid #d5dee7;box-sizing:border-box}#tools{padding:6px}button{padding:5px 10px;margin-right:6px;cursor:pointer}</style></head>
@@ -44,6 +45,7 @@ try {
    v.setStyle(sel,style);
  }
  if(showLigands) v.addStyle({and:[{hetflag:true},{resn:['HOH','WAT'],invert:true}]},{stick:{colorscheme:'Jmol',radius:0.17}});
+ for(const sel of HIGHLIGHTS) v.addStyle(sel,{sphere:{radius:0.32,color:"#d97706"}});
  for(const link of links) v.addCylinder({start:link[0],end:link[1],radius:0.09,color:'#c17b17',dashed:true,fromCap:1,toCap:1});
  v.zoomTo();v.render(); const original=v.getView();
  document.getElementById('fit').onclick=()=>{v.zoomTo();v.render()};
@@ -54,5 +56,5 @@ try {
 </script></body></html>"""
     values={"HEIGHT":str(int(height)),"PDBDATA":js(first_model(data)),
             "STYLES":js(styles),"MODE":js(mode),"LIGANDS":js(bool(show_ligands)),
-            "LINKS":js(list(links))}
-    return re.sub(r"\b(?:PDBDATA|STYLES|MODE|LIGANDS|LINKS)\b|HEIGHT(?=px)",lambda m:values[m.group()],template)
+            "LINKS":js(list(links)), "HIGHLIGHTS":js(highlights)}
+    return re.sub(r"\b(?:PDBDATA|STYLES|MODE|LIGANDS|LINKS|HIGHLIGHTS)\b|HEIGHT(?=px)",lambda m:values[m.group()],template)

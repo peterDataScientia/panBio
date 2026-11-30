@@ -25,3 +25,23 @@ class TestStereochemistry(unittest.TestCase):
         self.assertAlmostEqual(interpolate(grid,180,-179),0.6)
         self.assertAlmostEqual(interpolate(grid,-180,-179),0.6)
         self.assertAlmostEqual(interpolate(grid,-177,-177),0)
+
+    def test_ter_and_independent_angles(self):
+        from panbio.stereochemistry import backbone_records, torsion_atoms
+        def atom(i,name,resnum,xyz):
+            return f"ATOM  {i:5d} {name:^4s} ALA A{resnum:4d}    {xyz[0]:8.3f}{xyz[1]:8.3f}{xyz[2]:8.3f}  1.00 20.00           {name[0]:s}"
+        coords=[(0,0,0),(1,0,0),(1,1,0),(1,1,1.3),(2,1,1.3),(2,2,1.3)]
+        lines=[atom(i+1,("N","CA","C")[i%3],i//3+1,xyz) for i,xyz in enumerate(coords)]
+        raw=("\n".join(lines)+"\nEND\n").encode()
+        rows=backbone_records(raw)
+        self.assertIsNone(rows[0]["phi_deg"])
+        self.assertIsNotNone(rows[0]["psi_deg"])
+        self.assertIsNotNone(rows[1]["phi_deg"])
+        self.assertIsNotNone(rows[1]["omega_in_deg"])
+        self.assertIsNone(rows[1]["psi_deg"])
+        self.assertEqual(torsion_atoms(rows[1],"omega"),[("A:1","CA"),("A:1","C"),("A:2","N"),("A:2","CA")])
+        raw=("\n".join(lines[:3]+["TER"]+lines[3:])+"\nEND\n").encode()
+        rows=backbone_records(raw)
+        self.assertIsNone(rows[0]["psi_deg"])
+        self.assertIsNone(rows[1]["phi_deg"])
+        self.assertIsNone(rows[1]["omega_in_deg"])
