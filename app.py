@@ -14,6 +14,7 @@ from panbio.structure import elements, element_bridges, structure_geometry, EXPL
 from panbio.plots import topology_svg, sheet_svg, rama_svg, xy_svg
 from panbio.viewer import viewer_html
 from panbio.dynamics import analyse_trajectory
+from panbio.stereochemistry import backbone_records, reference_grid, assess, reference_svg, TABLES
 
 st.set_page_config(page_title="PanBio",layout="wide")
 st.title("PanBio")
@@ -341,6 +342,38 @@ else:
 
     elif page=="Structural geometry":
         st.header("Backbone geometry and exposure")
+        st.subheader("Backbone stereochemistry — experimental preview")
+        st.caption("Independent coordinate extraction; first model, canonical residues only. Missing/alternate backbone atoms and disconnected peptide links are not assessed. Omega is assigned to the following residue.")
+        try:
+            bb=[r for r in backbone_records(data) if chain=="All chains" or r["chain"]==(chain.strip() or "_")]
+            if bb:
+                pc=Counter(r["peptide_class"] for r in bb)
+                st.write("Peptide bond counts:",dict(pc))
+                st.dataframe(bb,hide_index=True,use_container_width=True)
+                export(bb,"complete_backbone_torsions.csv")
+                st.caption("Cis: |omega| < 30°; trans: |omega| > 150°; other measured values: twisted. These flags are not proof of modelling errors.")
+                if st.checkbox("Enable Top8000 reference assessment (downloads pinned reference grids)"):
+                    try:
+                        grids={k:reference_grid(k) for k in TABLES}
+                        evaluated=assess(bb,grids)
+                        counts=Counter(r["rama_class"] for r in evaluated)
+                        n=sum(counts[k] for k in ("Favored","Allowed","Outlier"))
+                        st.write("Assessment coverage:",f"{n}/{len(bb)} residues")
+                        if n:
+                            st.write({k:f"{counts[k]} ({100*counts[k]/n:.2f}%)" for k in ("Favored","Allowed","Outlier")})
+                        st.dataframe(evaluated,hide_index=True,use_container_width=True)
+                        export(evaluated,"top8000_ramachandran_assessment.csv")
+                        cat=st.selectbox("Reference residue category",list(TABLES))
+                        show_svg(reference_svg(cat,grids[cat],evaluated),"top8000_ramachandran.svg")
+                        st.caption("Top8000: Richardson Laboratory, CC BY 4.0. Classification thresholds follow CCTBX; independently matched CCTBX results have not yet been established. No synthetic fallback.")
+                        st.markdown("[Reference data and licence](https://github.com/rlabduke/reference_data) · [Williams et al. (2018)](https://doi.org/10.1002/pro.3330)")
+                    except Exception as e:
+                        st.warning(f"Reference assessment unavailable; no classifications produced: {e}")
+            else:
+                st.info("No canonical residues in selected chain.")
+        except Exception as e:
+            st.error(f"Backbone stereochemistry: {e}")
+        st.subheader("DSSP-linked geometry and exposure")
         try:
             geometry,_=get_geometry(data,rows)
             geometry=[r for r in geometry if r["residue"] in labs]
@@ -355,4 +388,4 @@ else:
             else: st.info("No complete phi/psi pairs for the selected chain.")
         except Exception as e: st.error(str(e))
         show_svg(xy_svg([r["index"] for r in selected],[r["asa_A2"] for r in selected],"DSSP solvent-accessible area","DSSP residue index","Å²"),"DSSP_ASA.svg")
-        st.caption("Absolute ASA and coordinate-file B-factors are structural observables, not folding free energies. Ramachandran plot does not provide statistically validated allowed regions.")
+        st.caption("Absolute ASA and coordinate-file B-factors are structural observables, not folding free energies. The original DSSP-linked scatter plot has no reference regions; the separate Top8000 preview above uses empirical grids.")

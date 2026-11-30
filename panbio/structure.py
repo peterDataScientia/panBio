@@ -101,7 +101,7 @@ def structure_geometry(data, rows):
             if all(a in r1 for a in ("CA","C")) and all(a in r2 for a in ("N","CA")):
                 omega=degrees(calc_dihedral(r1["CA"].get_vector(),r1["C"].get_vector(),
                                              r2["N"].get_vector(),r2["CA"].get_vector()))
-            kind="Unclassified (cis peptide)" if omega is not None and abs(omega)<90 else classify_turn(vals)
+            kind=("Unclassified (cis peptide)" if abs(omega)<30 else "Unclassified (twisted peptide)") if omega is not None and abs(omega)<=150 else classify_turn(vals)
             turns.append(dict(start=keys[0],end=keys[-1],type=kind,CA_distance_A=round(distance,3),
                               phi_i1=round(vals[0],2),psi_i1=round(vals[1],2),
                               phi_i2=round(vals[2],2),psi_i2=round(vals[3],2),
