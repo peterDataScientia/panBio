@@ -3,3 +3,5 @@ biopython>=1.84,<2
 requests>=2.32,<3
 numpy>=1.26,<3
 mdtraj>=1.10.3,<2
+
+figentra==0.2.0

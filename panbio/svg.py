@@ -5,7 +5,7 @@ def esc(v): return escape(str(v),quote=True)
 def sequence_svg(rows,columns=40):
     w=1000; cell=22; left=45; dy=66
     h=72+dy*((len(rows)+columns-1)//columns)+70
-    parts=[f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">','<rect width="100%" height="100%" fill="white"/>','<g font-family="Arial,sans-serif" fill="#142333">','<text x="20" y="30" font-size="20" font-weight="bold">PanBio | DSSP residue map</text>','<text x="20" y="50" font-size="12">Observed assignments; PDB residue numbers in tooltips and selected labels</text>']
+    parts=[f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">','<rect width="100%" height="100%" fill="white"/>','<g font-family="DejaVu Sans,sans-serif" font-weight="bold" fill="#111111">','<text x="20" y="30" font-size="20" font-weight="bold">PanBio | DSSP residue map</text>','<text x="20" y="50" font-size="12">Observed assignments; PDB residue numbers in tooltips and selected labels</text>']
     for j,r in enumerate(rows):
         x=left+(j%columns)*cell; y=70+(j//columns)*dy
         if j%columns==0: parts.append(f'<text x="{x}" y="{y-5}" font-size="11">{esc(label(r))}</text>')
@@ -25,7 +25,7 @@ def sequence_svg(rows,columns=40):
 def bridge_svg(bridges):
     # Each row represents an actual bridge pair, not inferred sheet topology.
     h=66+30*len(bridges)
-    out=[f'<svg xmlns="http://www.w3.org/2000/svg" width="700" height="{h}" viewBox="0 0 700 {h}"><rect width="100%" height="100%" fill="white"/><g font-family="Arial,sans-serif" fill="#152433"><text x="20" y="28" font-size="19" font-weight="bold">DSSP beta-bridge pairs</text>']
+    out=[f'<svg xmlns="http://www.w3.org/2000/svg" width="700" height="{h}" viewBox="0 0 700 {h}"><rect width="100%" height="100%" fill="white"/><g font-family="DejaVu Sans,sans-serif" font-weight="bold" fill="#111111"><text x="20" y="28" font-size="19" font-weight="bold">DSSP beta-bridge pairs</text>']
     for i,b in enumerate(bridges):
         y=52+i*30
         color="#167655" if b["orientation"]=="parallel" else "#8444b4"

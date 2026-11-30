@@ -14,6 +14,7 @@ from panbio.structure import elements, element_bridges, structure_geometry, EXPL
 from panbio.plots import topology_svg, sheet_svg, rama_svg, xy_svg
 from panbio.viewer import viewer_html
 from panbio.dynamics import analyse_trajectory
+from panbio.figure_style import configure_figures
 from panbio.stereochemistry import backbone_records, reference_grid, assess, reference_svg, TABLES, torsion_atoms
 
 st.set_page_config(page_title="PanBio",layout="wide")
@@ -70,6 +71,13 @@ with st.sidebar:
     else:
         go=False
     st.divider()
+    with st.expander("Figentra figure settings"):
+        fw=st.number_input("Width [mm]",min_value=90,max_value=300,value=130,step=10)
+        fh=st.number_input("Height [mm]",min_value=80,max_value=300,value=100,step=10)
+        fs=st.slider("Font scale",0.8,1.5,1.0,0.1)
+        fc=st.color_picker("Data colour","#184E77")
+        st.caption("Applies to quantitative SVG plots. Topology diagrams retain their semantic layout and colours.")
+    configure_figures(fw,fh,fs,fc)
     st.header("3D display")
     mode=st.selectbox("Representation",["Cartoon","Sticks","C-alpha trace"])
     height=st.slider("Viewer height (px)",360,820,520,40)

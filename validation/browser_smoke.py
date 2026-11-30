@@ -7,7 +7,7 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={"width":1440,"height":1000})
     page.set_default_timeout(30000)
     page.goto("http://127.0.0.1:8501")
-    expect(page.get_by_text("Molecular Structure Intelligence | v0.3.0",exact=True)).to_be_visible()
+    expect(page.get_by_text("Molecular Structure Intelligence | v0.3.1",exact=True)).to_be_visible()
     page.get_by_text("Structural geometry",exact=True).click()
     page.get_by_role("button",name="Analyse structure").click()
     expect(page.get_by_text("Backbone stereochemistry — experimental preview",exact=True)).to_be_visible(timeout=120000)
