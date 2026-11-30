@@ -20,7 +20,7 @@ class TestStereochemistry(unittest.TestCase):
         self.assertEqual(score_class("Cis-Pro",0.002),"Allowed")
         self.assertEqual(score_class("Gly",0.02),"Favored")
     def test_grid(self):
-        grid=parse_grid(b"-179 -179 0.8\\n179 -179 0.4\\n")
+        grid=parse_grid(b"-179 -179 0.8\n179 -179 0.4\n")
         self.assertAlmostEqual(interpolate(grid,-179,-179),0.8)
         self.assertAlmostEqual(interpolate(grid,180,-179),0.6)
         self.assertAlmostEqual(interpolate(grid,-180,-179),0.6)
