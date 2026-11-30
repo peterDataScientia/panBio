@@ -76,7 +76,7 @@ def reference_grid(category):
     response=requests.get(BASE+"rama8000-"+suffix+".data",timeout=20)
     response.raise_for_status()
     raw=response.content
-    if sha1(b"blob "+str(len(raw)).encode()+b"\\0"+raw).hexdigest()!=digest:
+    if sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()!=digest:
         raise ValueError("Reference grid Git blob checksum mismatch")
     return parse_grid(raw)
 
