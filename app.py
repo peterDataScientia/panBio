@@ -559,9 +559,9 @@ def molprobity_page():
     if current and current[0]!=figure_key:
         st.session_state.pop("mp_publication",None)
         current=None
-    if st.button("Generate publication figures",key="mp_figures_generate"):
+    if current is None:
         try:
-            with st.spinner("Rendering native validation figures with Figentra"):
+            with st.spinner("Preparing publication figures"):
                 bundle=vf.publication_zip(saved[1],chosen,settings=settings)
             current=(figure_key,bundle)
             st.session_state["mp_publication"]=current
@@ -570,19 +570,30 @@ def molprobity_page():
     if current:
         with ZipFile(BytesIO(current[1])) as z:
             manifest=json.loads(z.read("manifest.json"))
-            incomplete=[f"{k}: {v}" for k,v in manifest["sections"].items() if v.startswith("Incomplete:")]
-            if incomplete:
-                st.warning("Some figures could not be generated: "+"; ".join(incomplete))
-            images=[n for n in z.namelist() if n.endswith(".png")]
-            if images:
-                picked=st.selectbox("Preview publication figure",images,key="mp_figure_preview",
-                    format_func=lambda p:p.removesuffix(".png").replace("_"," "))
-                image=z.read(picked)
-                st.image(image,use_container_width=True)
-                st.download_button("Download figure (600 dpi PNG)",image,Path(picked).name,"image/png",key="mp_figure_download")
-                csvname=picked.removesuffix(".png")+".csv"
-                if csvname in z.namelist():
-                    st.download_button("Download plotted data (CSV)",z.read(csvname),Path(csvname).name,"text/csv",key="mp_figure_data")
+            files=set(z.namelist())
+            def display_figures(folder,definitions):
+                for offset in range(0,len(definitions),2):
+                    columns=st.columns(2)
+                    for col,(kind,title) in zip(columns,list(definitions.items())[offset:offset+2]):
+                        stem=f"{folder}/{kind}"
+                        png=stem+".png"
+                        with col:
+                            st.markdown("**"+title+"**")
+                            if png not in files:
+                                st.caption(manifest["sections"].get(stem,"Native data unavailable"))
+                                continue
+                            image=z.read(png)
+                            st.image(image,use_container_width=True)
+                            name=stem.replace("/","_")
+                            st.download_button("Download PNG",image,name+".png","image/png",key="mp_fig_"+name)
+                            csvname=stem+".csv"
+                            if csvname in files:
+                                st.download_button("Download CSV",z.read(csvname),name+".csv","text/csv",key="mp_data_"+name)
+            st.markdown("#### Comparative structural validation")
+            display_figures("comparison",vf.COMPARISONS)
+            for i in chosen:
+                st.markdown(f"#### M{i+1:02d} — {saved[1][i][0]}")
+                display_figures(f"models/M{i+1:02d}",vf.FIGURES)
             st.download_button("Download publication figures (ZIP)",current[1],"PanBio_Validation_Figures.zip","application/zip",key="mp_publication_zip")
             st.caption("600 dpi PNG · Figentra styling · CSV source data · figure captions · manifest")
     st.subheader("Batch results")
