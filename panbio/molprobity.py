@@ -3,7 +3,8 @@ import os
 import shutil
 import subprocess
 import tempfile
-import sys
+import json
+import math
 from pathlib import Path
 from .archive import Archive
 
@@ -16,6 +17,27 @@ def availability():
     return {key: next((p for alias in (("mmtbx.clashscore2","molprobity.clashscore2","phenix.clashscore2") if key=="clashscore" else (cmd, "molprobity."+key, "phenix."+key))
                        if (p:=shutil.which(str(Path(prefix)/alias) if prefix else alias))),None)
             for key,cmd in ENGINES.items()}
+
+def native_report(key, stdout, files):
+    """Require actual CCTBX statistics, never a startup banner."""
+    for raw in [stdout]+[v for k,v in files.items() if k.endswith("_result.json")]:
+        try:
+            report=json.loads(raw)
+            summary=report["summary_results"]
+            if report["validation_type"]!=key or not summary:
+                continue
+            for row in summary.values():
+                if key=="rotalyze":
+                    n=row["num_residues"]
+                    if n<=0 or sum(row[k] for k in ("num_favored","num_allowed","num_outliers"))!=n:
+                        raise ValueError("Inconsistent native rotamer counts")
+                elif key=="clashscore":
+                    if not math.isfinite(row["clashscore"]) or row["clashscore"]<0:
+                        raise ValueError("Invalid native clashscore")
+            return report
+        except (ValueError,TypeError,KeyError,AttributeError):
+            continue
+    raise ValueError("No valid native "+key+" statistics returned")
 
 def validate(data, selected, *, timeout=240):
     if not data or len(data)>15*1024*1024 or not any(l.startswith(b"ATOM  ") for l in data.splitlines()):
@@ -38,6 +60,10 @@ def validate(data, selected, *, timeout=240):
             args=[executable,str(pdb)]
             if key in ("rotalyze","clashscore","molprobity") and executable.startswith("/usr/") and Path("/usr/bin/python3").exists():
                 args=["/usr/bin/python3",str(Path(__file__).with_name("cctbx_worker.py")),key,str(pdb)]
+            elif key in ("rotalyze","clashscore"):
+                args.append("--json")
+                if key=="clashscore":
+                    args.extend(["keep_hydrogens=False","do_flips=False","nuclear=False"])
             with tempfile.TemporaryDirectory(dir=tmp) as work:
                 try:
                     proc=subprocess.run(args,cwd=work,capture_output=True,text=True,
@@ -46,9 +72,19 @@ def validate(data, selected, *, timeout=240):
                     for p in Path(work).iterdir():
                         if p.is_file() and not p.is_symlink() and p.stat().st_size<=10*1024*1024:
                             files[p.name]=p.read_bytes()
-                    results[key]={"status":"Completed" if proc.returncode==0 and proc.stdout.strip() else "Failed",
-                        "returncode":proc.returncode,"stdout":proc.stdout,"stderr":proc.stderr,
-                        "command":[Path(executable).name,"input.pdb"],"invocation": [str(x) for x in args[:-1]],"files":files}
+                    status="Completed" if proc.returncode==0 and proc.stdout.strip() else "Failed"
+                    stderr=proc.stderr
+                    if key in ("rotalyze","clashscore") and proc.returncode==0:
+                        try:
+                            report=native_report(key,proc.stdout,files)
+                            files["scientific_report.json"]=json.dumps(report,indent=2).encode()
+                            status="Completed"
+                        except ValueError as e:
+                            status="Failed"
+                            stderr+="\n"+str(e)
+                    results[key]={"status":status,
+                        "returncode":proc.returncode,"stdout":proc.stdout,"stderr":stderr,
+                        "command":[Path(executable).name,"input.pdb"],"invocation":[str(x).replace(str(pdb),"input.pdb") for x in args],"files":files}
                 except (OSError,subprocess.TimeoutExpired) as e:
                     results[key]={"status":"Failed","stdout":"","stderr":str(e),"files":{}}
     return results
