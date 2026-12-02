@@ -1,0 +1,17 @@
+name: panbio
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.11
+  - cctbx-base=2025.11
+  - https://github.com/cctbx/cctbx_project/releases/download/v2025.11/chem_data-2025.11-pyhe0d8492_0.conda
+  - "numpy>=1.26,<3"
+  - "biopython>=1.84,<2"
+  - "requests>=2.32,<3"
+  - "mdtraj>=1.10.3,<2"
+  - "matplotlib>=3.6"
+  - "streamlit>=1.41,<2"
+  - pip
+  - pip:
+      - "figentra @ git+https://github.com/peterDataScientia/figentra.git@274a40724353841867de6cc469d19975d225e0ab"
