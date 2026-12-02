@@ -1,0 +1,37 @@
+name: Streamlit Conda deployment validation
+on:
+  push:
+    branches: [main]
+    paths:
+      - environment.yml
+      - panbio/conda_validation.py
+      - panbio/molprobity.py
+      - .github/workflows/streamlit-conda.yml
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+          activate-environment: panbio
+          environment-file: environment.yml
+          auto-activate-base: false
+      - name: Run regression tests and native scientific benchmark
+        shell: bash -el {0}
+        run: |
+          python -m compileall -q panbio app.py
+          python -m unittest discover -s tests -v
+          mkdir -p native-results
+          curl -fL --retry 3 https://files.rcsb.org/download/1UBQ.pdb -o native-results/1UBQ.pdb
+          python -m validation.native_molprobity native-results/1UBQ.pdb native-results
+      - name: Preserve native results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: streamlit-conda-native-evidence
+          path: native-results/
+          if-no-files-found: warn
