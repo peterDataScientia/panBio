@@ -497,6 +497,17 @@ def molprobity_page():
     st.header("All-atom structural validation")
     st.caption("Native CCTBX/MolProbity reports; no approximate clashscore or rotamer classifications.")
     paths=molprobity.availability()
+    if not paths["rotalyze"] or not paths["clashscore"]:
+        from panbio import packed_runtime
+        st.info("Native CCTBX is available as a prebuilt GitHub release. First-time setup downloads a large archive; no Conda solver is required.")
+        if st.button("Install verified native runtime",key="mp_runtime_install"):
+            status=st.empty()
+            try:
+                with st.spinner("Preparing GitHub CCTBX runtime"):
+                    packed_runtime.install(status.info)
+                st.rerun()
+            except Exception as exc:
+                st.error(f"Native runtime installation unavailable: {exc}")
     st.dataframe([{"Engine":k,"Availability":"Installed" if v else "Unavailable"} for k,v in paths.items()],hide_index=True)
     if not all(paths.values()):
         st.warning("Some native CCTBX dispatchers are unavailable. Use the CCTBX-enabled deployment; installing Python bindings alone is not sufficient.")
