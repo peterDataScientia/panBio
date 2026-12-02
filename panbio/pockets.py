@@ -74,7 +74,7 @@ def residue_ids(raw):
             except ValueError:pass
     return sorted(keys)
 
-def pocket_archive(source,job,meta,table):
+def pocket_archive(source,job,meta,table,*,ranking=None):
     a=Archive({"source":source,"engine":"ProteinsPlus DoGSite3","job_url":job,
                "limitations":["Predicted cavities and druggability are not experimental binding evidence."]})
     a.put("api_response.json",json.dumps(meta,indent=2))
@@ -93,6 +93,78 @@ def pocket_archive(source,job,meta,table):
                 a.put(f"{key}/{i+1:03d}_{name}",content)
             a.section(f"{key} {i+1}",download)
     for key in ("descriptor_explanation","parameters"):
-        if meta.get(key):
-            a.section(key,lambda:a.put(key+".txt",fetch_file(meta[key])))
+        value=meta.get(key)
+        if isinstance(value,(dict,list)):
+            a.put(key+".json",json.dumps(value,indent=2,ensure_ascii=False))
+        elif isinstance(value,str) and value:
+            a.section(key,lambda:a.put(key+".txt",fetch_file(value)))
+    if ranking is not None:
+        a.manifest["functional_ranking"]=ranking["selection"]
+        a.table("functional/pocket_ranking.csv",ranking["rows"])
+        a.table("functional/residue_membership.csv",ranking["membership"])
+        a.manifest["limitations"].append("Functional ranks use selected residue membership only, not binding affinity or druggability.")
+        a.manifest["sections"]["Functional ranking"]="Completed" if ranking["complete"] else "Incomplete: one or more pocket residue files unavailable"
+        if ranking["errors"]: a.put("functional/errors.json",json.dumps(ranking["errors"],indent=2))
     return a.finish()
+
+
+def parse_targets(text):
+    """Explicit chain:residue identifiers prevent cross-chain ambiguity."""
+    targets=list(dict.fromkeys(t for t in re.split(r"[,;\s]+",text.strip()) if t))
+    if not targets or len(targets)>100: raise ValueError("Enter 1–100 unique residue IDs")
+    if any(not re.fullmatch(r"[A-Za-z0-9_]:-?\d+[A-Za-z]?",t) for t in targets):
+        raise ValueError("Use explicit chain:residue identifiers, e.g. A:198, A:413")
+    return targets
+
+
+def pocket_id(url):
+    name=urlsplit(safe_url(url)).path.rsplit("/",1)[-1]
+    match=re.search(r"_(P_\d+(?:_\d+)*)_res\.pdb$",name)
+    if not match: raise ValueError("Cannot identify pocket from residue filename: "+name)
+    return match.group(1)
+
+
+def functional_ranking(meta,table,targets,essential=(),*,loader=fetch_file):
+    """Rank by essential hits, then total target hits; equal scores share rank."""
+    targets=list(dict.fromkeys(targets))
+    essential=list(dict.fromkeys(essential))
+    if not targets or not set(essential)<=set(targets):
+        raise ValueError("Essential residues must be a subset of target residues")
+    df=pocket_table(table)
+    if "name" not in df or df["name"].duplicated().any():
+        raise ValueError("Descriptor table must contain unique pocket names")
+    names=list(df["name"].astype(str))
+    urls={}; errors=[]
+    for url in meta.get("residues") or []:
+        try:
+            key=pocket_id(url)
+            if key in urls: raise ValueError("Duplicate pocket residue file: "+key)
+            urls[key]=url
+        except Exception as e:errors.append(str(e))
+    rows=[]; membership=[]
+    for name in names:
+        base=dict(pocket=name,essential_total=len(essential),target_total=len(targets))
+        try:
+            if name not in urls:raise ValueError("No matching residue file")
+            ids=set(residue_ids(loader(urls[name])))
+            if not ids:raise ValueError("No parseable residues")
+            hits=[k for k in targets if k in ids]
+            eh=[k for k in essential if k in ids]
+            rows.append(dict(base,status="Available",essential_hits=len(eh),target_hits=len(hits),
+                coverage_pct=100*len(hits)/len(targets),matched=";".join(hits),missing=";".join(k for k in targets if k not in ids)))
+            for k in targets:membership.append(dict(pocket=name,residue=k,essential=k in essential,present=k in ids))
+        except Exception as e:
+            errors.append(name+": "+str(e))
+            rows.append(dict(base,status="Unavailable",essential_hits=None,target_hits=None,coverage_pct=None,matched=None,missing=None))
+            for k in targets:membership.append(dict(pocket=name,residue=k,essential=k in essential,present=None))
+    rows.sort(key=lambda r:(r["status"]!="Available",-(r["essential_hits"] or 0),-(r["target_hits"] or 0),r["pocket"]))
+    prev=None; rank=0
+    complete=not errors
+    for i,r in enumerate(rows,1):
+        if r["status"]!="Available":
+            r["functional_rank"]=None
+            continue
+        score=(r["essential_hits"],r["target_hits"])
+        if score!=prev:rank=i;prev=score
+        r["functional_rank"]=rank if complete else None
+    return dict(rows=rows,membership=membership,selection=dict(targets=targets,essential=essential),errors=errors,complete=complete)
