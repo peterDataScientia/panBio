@@ -1,0 +1,11 @@
+FROM condaforge/miniforge3:latest
+ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1
+RUN apt-get update && apt-get install -y --no-install-recommends dssp libcifpp-data git && rm -rf /var/lib/apt/lists/*
+RUN conda create -y -n validation -c conda-forge python=3.11 cctbx-base=2025.11 && conda clean -afy
+ENV PANBIO_CCTBX_BIN=/opt/conda/envs/validation/bin
+WORKDIR /app
+COPY requirements.txt .
+RUN /opt/conda/bin/python -m pip install --no-cache-dir -r requirements.txt
+COPY . .
+EXPOSE 8501
+CMD ["/opt/conda/bin/python","-m","streamlit","run","app.py","--server.address=0.0.0.0","--server.port=8501"]
