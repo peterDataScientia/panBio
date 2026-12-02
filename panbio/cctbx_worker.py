@@ -6,6 +6,8 @@ import subprocess
 import runpy
 from pathlib import Path
 import fcntl
+import contextlib
+import json
 
 PIN="76aae74c6e1f834775f8df4700c79602c6a8b9ec"
 ROOT=Path(__file__).resolve().parents[1]
@@ -62,13 +64,28 @@ def initialize(engine):
 
 def main():
     engine,pdb=sys.argv[1:]
-    initialize(engine)
+    with contextlib.redirect_stdout(sys.stderr):
+        initialize(engine)
     module={"rotalyze":"rotalyze","clashscore":"clashscore2","molprobity":"molprobity"}[engine]
     os.environ["LIBTBX_DISPATCHER_NAME"]="mmtbx."+module
     sys.argv=["mmtbx."+module,pdb]
-    if engine=="clashscore":
-        sys.argv.extend(["keep_hydrogens=False","do_flips=False","nuclear=False"])
-    runpy.run_module("mmtbx.command_line."+module,run_name="__main__")
+    if engine in ("rotalyze","clashscore"):
+        from iotbx.cli_parser import run_program
+        if engine=="rotalyze":
+            from mmtbx.programs.rotalyze import Program
+        else:
+            from mmtbx.programs.clashscore2 import Program
+            sys.argv.extend(["keep_hydrogens=False","do_flips=False","nuclear=False"])
+        with contextlib.redirect_stdout(sys.stderr):
+            result=run_program(program_class=Program)
+        if result is None or not hasattr(result,"as_JSON"):
+            raise RuntimeError("Native validation did not return a result object")
+        report=json.loads(result.as_JSON())
+        if not isinstance(report,dict) or not report:
+            raise RuntimeError("Native validation returned an empty report")
+        print(json.dumps(report,indent=2))
+    else:
+        runpy.run_module("mmtbx.command_line."+module,run_name="__main__")
 
 if __name__=="__main__":
     main()
