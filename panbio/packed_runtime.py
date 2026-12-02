@@ -84,9 +84,21 @@ def install(progress=lambda message: None, *, local_assets=None):
             env.pop("PYTHONHOME",None)
             subprocess.run([str(dest/"bin"/"python"),str(dest/"bin"/"conda-unpack")],check=True,env=env,timeout=600)
             subprocess.run([str(dest/"bin"/"python"),"-c","import libtbx.load_env; from mmtbx.command_line import rebuild_rotarama_cache; rebuild_rotarama_cache.run(); from mmtbx.rotamer.rotamer_eval import RotamerEval; RotamerEval()"],check=True,env=env,timeout=300)
-            for name in ("mmtbx.rotalyze","mmtbx.clashscore2","mmtbx.ramalyze","mmtbx.cbetadev"):
-                if not (dest/"bin"/name).is_file():
-                    raise RuntimeError("Missing native dispatcher: "+name)
+            # Recreate dispatchers using the relocated interpreter rather than
+            # depending on generated Conda launchers omitted from the archive.
+            for name in ("rotalyze","clashscore2","ramalyze","cbetadev","molprobity"):
+                module="mmtbx.command_line."+name
+                probe=subprocess.run([str(dest/"bin"/"python"),"-c",
+                    "import libtbx.load_env, importlib.util, sys; sys.exit(importlib.util.find_spec(sys.argv[1]) is None)",module],
+                    env=env,capture_output=True,timeout=60)
+                if probe.returncode:
+                    if name=="molprobity": continue
+                    raise RuntimeError("Missing native module: "+module)
+                dispatcher=dest/"bin"/("mmtbx."+name)
+                if dispatcher.exists() or dispatcher.is_symlink():
+                    dispatcher.unlink()
+                dispatcher.write_text('#!/bin/sh\nexport LIBTBX_DISPATCHER_NAME=mmtbx.'+name+'\nexec "$(dirname "$0")/python" -m '+module+' "$@"\n')
+                dispatcher.chmod(0o755)
             (dest/".verified").write_text(json.dumps(manifest))
             return runtime_bin()
         except Exception:
