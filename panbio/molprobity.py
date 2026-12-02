@@ -16,6 +16,9 @@ ENGINES = {"ramalyze":"mmtbx.ramalyze", "rotalyze":"mmtbx.rotalyze",
 def availability():
     prefix=os.environ.get("PANBIO_CCTBX_BIN","")
     # Prefer the app's own complete Conda installation over Debian dispatchers.
+    if not prefix:
+        from .packed_runtime import runtime_bin
+        prefix=runtime_bin() or ""
     if not prefix and (Path(sys.prefix)/"conda-meta").is_dir():
         prefix=str(Path(sys.prefix)/"bin")
     return {key: next((p for alias in (("mmtbx.clashscore2","molprobity.clashscore2","phenix.clashscore2") if key=="clashscore" else (cmd, "molprobity."+key, "phenix."+key))
@@ -65,7 +68,7 @@ def validate(data, selected, *, timeout=240):
             if key in ("rotalyze","clashscore","molprobity") and executable.startswith("/usr/") and Path("/usr/bin/python3").exists():
                 args=["/usr/bin/python3",str(Path(__file__).with_name("cctbx_worker.py")),key,str(pdb)]
             elif key in ("rotalyze","clashscore"):
-                if not os.environ.get("PANBIO_CCTBX_BIN") and (Path(sys.prefix)/"conda-meta").is_dir():
+                if Path(executable).parent==Path(sys.prefix)/"bin" and not os.environ.get("PANBIO_CCTBX_BIN") and (Path(sys.prefix)/"conda-meta").is_dir():
                     args=[sys.executable,str(Path(__file__).with_name("conda_validation.py")),key,str(pdb)]
                 else:
                     args.append("--json")
@@ -73,7 +76,10 @@ def validate(data, selected, *, timeout=240):
                     args.extend(["keep_hydrogens=False","do_flips=False","nuclear=False"])
             with tempfile.TemporaryDirectory(dir=tmp) as work:
                 try:
-                    proc=subprocess.run(args,cwd=work,capture_output=True,text=True,
+                    env=dict(os.environ,PATH=str(Path(executable).parent)+os.pathsep+os.environ.get("PATH",""))
+                    env.pop("PYTHONHOME",None)
+                    env.pop("PYTHONPATH",None)
+                    proc=subprocess.run(args,cwd=work,env=env,capture_output=True,text=True,
                         errors="replace",timeout=max(timeout,900) if key in ("rotalyze","clashscore","molprobity") else timeout,check=False)
                     files={}
                     for p in Path(work).iterdir():
