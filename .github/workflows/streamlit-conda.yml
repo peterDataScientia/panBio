@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
     paths:
-      - environment.yml
+      - validation/environment.yml
       - panbio/conda_validation.py
       - panbio/molprobity.py
       - .github/workflows/streamlit-conda.yml
@@ -18,7 +18,7 @@ jobs:
         with:
           miniforge-version: latest
           activate-environment: panbio
-          environment-file: environment.yml
+          environment-file: validation/environment.yml
           auto-activate-base: false
       - name: Run regression tests and native scientific benchmark
         shell: bash -el {0}
