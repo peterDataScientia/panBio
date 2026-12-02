@@ -18,6 +18,8 @@ FIGURES={
 COMPARISONS={
     "rama_classes":"Ramachandran classification (%)",
     "rotamer_classes":"Rotamer classification (%)",
+    "rama_outlier_pct":"Ramachandran outliers (%)",
+    "rotamer_outlier_pct":"Rotamer outliers (%)",
     "clashscore":"All-atom clashscore",
     "cbeta_outliers":"Cβ outlier count",
 }
@@ -190,15 +192,20 @@ def comparison_figure(rows,kind):
             ax.set_ylim(0,100)
             ax.legend(loc="lower center",bbox_to_anchor=(.5,1.01),ncol=3,frameon=False)
         ylabel="Classified residues [%]"
-    elif kind in ("clashscore","cbeta_outliers"):
+    elif kind in ("clashscore","cbeta_outliers","rama_outlier_pct","rotamer_outlier_pct"):
         usable=[r for r in rows if r[kind] is not None]
         if not usable: raise ValueError("No completed native summaries")
         def draw(ax,color):
             ax.bar([r["model"] for r in usable],[r[kind] for r in usable],color=color,width=.65)
+            if kind in ("rama_outlier_pct","rotamer_outlier_pct"):
+                ax.axhline(.2 if kind=="rama_outlier_pct" else .3,color=COLORS["Outlier"],linestyle="--",linewidth=1.2)
             ax.set_ylim(bottom=0)
-        ylabel="Clashscore" if kind=="clashscore" else "Cβ outliers"
+        ylabel={"clashscore":"Clashscore","cbeta_outliers":"Cβ outliers","rama_outlier_pct":"Ramachandran outliers [%]","rotamer_outlier_pct":"Rotamer outliers [%]"}[kind]
     else: raise ValueError("Unknown comparison")
-    return _render(draw,"Structure",ylabel),usable,"Whole-model native statistics; coverage and missing reports are recorded in the CSV. No common-residue normalization is implied."
+    caption="Whole-model native statistics; coverage and missing reports are recorded in the CSV. No common-residue normalization is implied."
+    if kind in ("rama_outlier_pct","rotamer_outlier_pct"):
+        caption+=" Dashed line: native reference goal boundary ("+("0.2%" if kind=="rama_outlier_pct" else "0.3%")+")."
+    return _render(draw,"Structure",ylabel),usable,caption
 
 def publication_zip(batch, model_indices, *, settings):
     a=Archive(dict(scope="Native all-atom validation publication figures",figure_settings=settings,
