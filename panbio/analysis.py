@@ -79,20 +79,26 @@ def dssp_info():
 
 
 def dssp_compatible_pdb(pdb_bytes):
-    """Preserve coordinates and model provenance in a private DSSP input copy.
+    """Prepare a private coordinate-only PDB for legacy theoretical models.
 
-    Legacy theoretical-model EXPDTA records are rejected by modern libcifpp
-    experimental-method enumerations. Do not claim an experimental method.
+    DSSP does not need experimental metadata for backbone assignments.
+    Preserve all coordinate, model and connectivity records byte-for-byte;
+    retain the unmodified uploaded PDB separately in the application.
     """
-    lines = []
-    for line in pdb_bytes.splitlines(keepends=True):
-        if line.startswith(b"EXPDTA") and re.match(
-            rb"THEORETICAL MODEL(?:\s|$|\()", line[10:].strip(), re.I
-        ):
-            line = b"REMARK 999 " + line[10:]
-        lines.append(line)
-    data = b"".join(lines)
-    return data if data.startswith(b"HEADER") else b"HEADER    PANBIO INPUT\n" + data
+    lines = pdb_bytes.splitlines(keepends=True)
+    theoretical = any(
+        line.startswith(b"EXPDTA") and b"THEORETICAL MODEL" in line.upper()
+        for line in lines
+    )
+    if theoretical:
+        keep = {b"ATOM", b"HETATM", b"ANISOU", b"TER", b"MODEL", b"ENDMDL",
+                b"CONECT", b"SSBOND", b"LINK", b"CRYST1", b"ORIGX1", b"ORIGX2",
+                b"ORIGX3", b"SCALE1", b"SCALE2", b"SCALE3"}
+        records = [line.rstrip(b"\r\n") for line in lines if line[:6].strip() in keep]
+        if not any(line.startswith(b"ATOM  ") for line in records):
+            raise ValueError("Theoretical model has no ATOM records.")
+        return (b"HEADER    THEORETICAL MODEL\n" + b"\n".join(records) + b"\nEND\n")
+    return pdb_bytes if pdb_bytes.startswith(b"HEADER") else b"HEADER    PANBIO INPUT\n" + pdb_bytes
 
 
 def run_dssp(pdb_bytes, *, force_ccd=False):
