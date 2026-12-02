@@ -1,7 +1,7 @@
 import unittest
 from io import BytesIO
 from zipfile import ZipFile
-from panbio.active_site import analyze_site
+from panbio.active_site import analyze_site, parse_residue_selection
 from panbio.comparison import compare, comparison_zip
 
 def pdb():
@@ -27,6 +27,20 @@ class ActiveSiteTests(unittest.TestCase):
             self.assertIsNone(z.testzip())
             self.assertIn("active_site/interactions.csv",z.namelist())
             self.assertIn("active_site/rmsd.csv",z.namelist())
+
+class BulkSelectionTests(unittest.TestCase):
+    def test_mixed_delimiters_and_duplicates(self):
+        self.assertEqual(parse_residue_selection("106, A:198; 106\n201 339",["A:106","A:198","A:201","A:339"]),["A:106","A:198","A:201","A:339"])
+    def test_invalid_and_ambiguous(self):
+        for value in ("999","106"):
+            with self.assertRaises(ValueError):
+                parse_residue_selection(value,["A:106","B:106"])
+    def test_insertion_code(self):
+        self.assertEqual(parse_residue_selection("198A",["A:198A"]),["A:198A"])
+    def test_limit(self):
+        ids=[f"A:{i}" for i in range(31)]
+        with self.assertRaises(ValueError):
+            parse_residue_selection(",".join(ids),ids)
 
 if __name__=="__main__":
     unittest.main()
