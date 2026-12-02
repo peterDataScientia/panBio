@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.2 — Batch native validation
+Validate 1–20 independent single-model PDB files sequentially (60 MiB total input), isolate model failures, show batch progress, and export per-model reports plus a combined ZIP with execution-status CSV. Preserve native CCTBX runtime and engine settings.
+
 ## 0.4.1 — GitHub-hosted native runtime
 Restore lightweight Streamlit pip deployment. Build CCTBX 2025.11 and reference libraries on GitHub Actions, pack and relocate the runtime, and publish checksum-verified release assets only after matching the native 1UBQ benchmark. All-atom validation installs the runtime on demand; model files remain on the application server. Live Streamlit resource compatibility is not yet verified.
 
