@@ -540,6 +540,51 @@ def molprobity_page():
             st.error(str(e))
     if not saved:return
     summary=[]
+    st.subheader("Publication figures")
+    from panbio import validation_figures as vf
+    from io import BytesIO
+    from zipfile import ZipFile
+    import json
+    metric_rows=vf.metrics(saved[1])
+    st.dataframe(metric_rows,hide_index=True)
+    export(metric_rows,"native_validation_summary.csv")
+    st.caption("Native whole-model statistics; assessed counts may differ. Missing reports are not zero. Model IDs map to filenames above.")
+    options=list(range(len(saved[1])))
+    chosen=st.multiselect("Models for individual publication figures",options,
+        default=options if len(options)<=3 else options[:1],
+        format_func=lambda i:f"M{i+1:02d} — {saved[1][i][0]}",key="mp_figure_models")
+    settings=figure_settings()
+    figure_key=(signature,tuple(chosen),tuple(sorted(settings.items())))
+    current=st.session_state.get("mp_publication")
+    if current and current[0]!=figure_key:
+        st.session_state.pop("mp_publication",None)
+        current=None
+    if st.button("Generate publication figures",key="mp_figures_generate"):
+        try:
+            with st.spinner("Rendering native validation figures with Figentra"):
+                bundle=vf.publication_zip(saved[1],chosen,settings=settings)
+            current=(figure_key,bundle)
+            st.session_state["mp_publication"]=current
+        except Exception as exc:
+            st.error(f"Figure generation failed: {exc}")
+    if current:
+        with ZipFile(BytesIO(current[1])) as z:
+            manifest=json.loads(z.read("manifest.json"))
+            incomplete=[f"{k}: {v}" for k,v in manifest["sections"].items() if v.startswith("Incomplete:")]
+            if incomplete:
+                st.warning("Some figures could not be generated: "+"; ".join(incomplete))
+            images=[n for n in z.namelist() if n.endswith(".png")]
+            if images:
+                picked=st.selectbox("Preview publication figure",images,key="mp_figure_preview",
+                    format_func=lambda p:p.removesuffix(".png").replace("_"," "))
+                image=z.read(picked)
+                st.image(image,use_container_width=True)
+                st.download_button("Download figure (600 dpi PNG)",image,Path(picked).name,"image/png",key="mp_figure_download")
+                csvname=picked.removesuffix(".png")+".csv"
+                if csvname in z.namelist():
+                    st.download_button("Download plotted data (CSV)",z.read(csvname),Path(csvname).name,"text/csv",key="mp_figure_data")
+            st.download_button("Download publication figures (ZIP)",current[1],"PanBio_Validation_Figures.zip","application/zip",key="mp_publication_zip")
+            st.caption("600 dpi PNG · Figentra styling · CSV source data · figure captions · manifest")
     st.subheader("Batch results")
     st.download_button("Download all validation reports (ZIP)",molprobity.batch_validation_zip(saved[1]),"PanBio_MolProbity_Batch.zip","application/zip",key="mp_batch_zip")
     for idx,(name,data,results) in enumerate(saved[1]):
