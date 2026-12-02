@@ -16,6 +16,7 @@ from panbio.viewer import viewer_html
 from panbio.dynamics import analyse_trajectory
 from panbio.figure_style import configure_figures
 from panbio.archive import structure_zip, trajectory_zip, archive_name, annotation_field
+from panbio.comparison import chains as comparison_chains, compare, site_distances, overlay_html, comparison_zip
 from panbio.stereochemistry import backbone_records, reference_grid, assess, reference_svg, TABLES, torsion_atoms
 
 st.set_page_config(page_title="PanBio",layout="wide")
@@ -63,9 +64,9 @@ def installed_dssp():
 
 with st.sidebar:
     st.header("Analysis workspace")
-    page=st.radio("Module",["Structure explorer","Secondary structure","Beta-sheet topology","Loops & beta turns","Interactions","Structural geometry","MD trajectories","Methods & learning"])
+    page=st.radio("Module",["Structure explorer","Secondary structure","Beta-sheet topology","Loops & beta turns","Interactions","Structural geometry","Multi-structure comparison","MD trajectories","Methods & learning"])
     st.divider()
-    if page not in ("MD trajectories","Methods & learning"):
+    if page not in ("Multi-structure comparison","MD trajectories","Methods & learning"):
         st.header("Structure input")
         source=st.radio("Source",["RCSB PDB ID","Upload PDB"])
         pid=st.text_input("PDB ID","1HCK") if source=="RCSB PDB ID" else ""
@@ -223,6 +224,81 @@ def md_page():
     st.dataframe(residues,hide_index=True,use_container_width=True);export(residues,"trajectory_rmsf.csv")
     st.caption("RMSD relative to first sampled frame; RMSF about the fitted mean; Rg mass-weighted across protein atoms. Units: nm; XTC/TRR time in ps when present. DCD uses frame index. Neither a plateau nor low RMSD alone proves equilibrium.")
 
+def comparison_page():
+    st.header("Multi-structure comparison")
+    st.caption("First model in each PDB; choose one homologous chain per file. Global BLOSUM62 alignment defines residue correspondence; all RMSDs use the same common C-alpha positions. The first selected reference defines the overlay frame.")
+    uploads=st.file_uploader("Upload 2–6 PDB models",type=["pdb","ent"],accept_multiple_files=True,key="compare_upload")
+    if not 2<=len(uploads)<=6:
+        st.info("Upload two to six structures to compare.")
+        return
+    import hashlib
+    payloads=[(u.name,u.getvalue()) for u in uploads]
+    if any(len(data)>LIMIT for _,data in payloads):
+        st.error("Each structure must be at most 15 MB.")
+        return
+    names=[name for name,_ in payloads]
+    if len(set(names))!=len(names):
+        st.error("Use unique file names.")
+        return
+    reference=st.selectbox("Reference structure",names)
+    inputs=[]
+    try:
+        for i,(name,data) in enumerate(payloads):
+            options=comparison_chains(data)
+            if not options: raise ValueError(name+": no canonical protein chain")
+            chain=st.selectbox("Chain — "+name,options,format_func=lambda c:c.strip() or "(blank)",key="compare_chain_"+str(i))
+            inputs.append((name,data,chain))
+    except Exception as e:
+        st.error(str(e));return
+    inputs.sort(key=lambda x:x[0]!=reference)
+    fingerprint=tuple((n,hashlib.sha256(d).hexdigest(),c) for n,d,c in inputs)
+    previous=st.session_state.get("comparison_result")
+    if previous and previous[0]!=fingerprint:
+        st.session_state.pop("comparison_result",None)
+        st.session_state.pop("comparison_archive",None)
+    if st.button("Compare structures",type="primary"):
+        st.session_state.pop("comparison_result",None)
+        st.session_state.pop("comparison_archive",None)
+        try:
+            with st.spinner("Aligning sequences and fitting the common C-alpha core…"):
+                result=compare(inputs)
+            st.session_state["comparison_result"]=(fingerprint,result)
+        except Exception as e:
+            st.error(str(e))
+    if "comparison_result" not in st.session_state:return
+    result=st.session_state["comparison_result"][1]
+    st.metric("Common C-alpha positions",result["summary"][0]["common_CA"])
+    st.dataframe(result["summary"],hide_index=True,use_container_width=True)
+    import pandas as pd
+    matrix=pd.DataFrame(0.,index=result["names"],columns=result["names"])
+    for r in result["pairs"]:
+        matrix.loc[r["model_a"],r["model_b"]]=matrix.loc[r["model_b"],r["model_a"]]=r["RMSD_A"]
+    st.subheader("Pairwise C-alpha RMSD [Å]")
+    st.dataframe(matrix.round(3),use_container_width=True)
+    components.html(overlay_html(result,height),height=height+55)
+    model=st.selectbox("Deviation profile",result["names"][1:])
+    dev=[r for r in result["deviations"] if r["model"]==model]
+    show_svg(xy_svg([r["reference_position"] for r in dev],[r["CA_deviation_A"] for r in dev],"C-alpha deviation","Reference sequence position","Å"),"comparison_deviation.png")
+    with st.expander("Inspect residue correspondence"):
+        st.dataframe(result["mapping"],hide_index=True,use_container_width=True)
+        export(result["mapping"],"comparison_residue_mapping.csv")
+    st.subheader("Catalytic-site geometry / atom-pair distance")
+    st.caption("Select literature-supported residue IDs and atom names yourself. Mapped residues and substitutions are shown; missing or ambiguous atoms are not measured. This is not automatic catalytic-site identification.")
+    options=result["reference_residues"]
+    a,b=st.columns(2)
+    ra=a.selectbox("Reference residue A",options)
+    rb=b.selectbox("Reference residue B",options,index=min(1,len(options)-1))
+    aa=a.text_input("Atom A","CA").strip().upper()
+    ab=b.text_input("Atom B","CA").strip().upper()
+    site=site_distances(result,ra,aa,rb,ab)
+    st.dataframe(site,hide_index=True,use_container_width=True)
+    site_key=(ra,aa,rb,ab)
+    if st.session_state.get("comparison_site_key")!=site_key:
+        st.session_state.pop("comparison_archive",None)
+        st.session_state["comparison_site_key"]=site_key
+    full_zip_control("comparison_archive","structure_comparison",lambda settings:comparison_zip(result,site,settings))
+    st.info("Pocket detection, rotamer validation and clashscore require separately validated engines; they are not calculated in this module.")
+
 def methods_page():
     st.header("Methods & learning")
     st.markdown("""
@@ -242,7 +318,9 @@ def methods_page():
     st.table([{"Code":code,"Assignment":SS[code],"Interpretation":EXPLANATIONS[code]} for code in SS])
     st.markdown("[Kabsch & Sander, 1983](https://doi.org/10.1002/bip.360221211) · [DSSP](https://github.com/PDB-REDO/dssp) · [Beta-turn classification](https://pmc.ncbi.nlm.nih.gov/articles/PMC3357447/) · [MDTraj analysis reference](https://mdtraj.readthedocs.io/en/stable/analysis.html) · [3Dmol.js](https://3dmol.org/)")
 
-if page=="MD trajectories":
+if page=="Multi-structure comparison":
+    comparison_page()
+elif page=="MD trajectories":
     md_page()
 elif page=="Methods & learning":
     methods_page()
