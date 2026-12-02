@@ -94,7 +94,7 @@ def cbeta_rows(results):
     rows=[]
     for line in r["stdout"].splitlines():
         p=line.split(":")
-        if len(p)!=10 or not re.fullmatch("[a-zA-Z]{3}",p[2].strip()): continue
+        if len(p)!=10 or p[0].strip()=="pdb" or not re.fullmatch("[a-zA-Z]{3}",p[2].strip()): continue
         rows.append(dict(chain=p[3].strip(),residue=p[4].strip(),resname=p[2].strip().upper(),
                          altloc=p[1].strip(),deviation_A=number(p[5]),dihedral_deg=number(p[6]),occupancy=number(p[7])))
     m=re.search(r"SUMMARY:\s*(\d+) C-beta deviations\s*>=\s*0.25 Angstrom",r["stdout"])
