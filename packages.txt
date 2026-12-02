@@ -1,4 +1,2 @@
 dssp
 libcifpp-data
-python3-cctbx
-king-probe
