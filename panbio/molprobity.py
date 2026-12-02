@@ -1,0 +1,64 @@
+"""Native CCTBX validation; never substitute geometric estimates for engine results."""
+import os
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+from .archive import Archive
+
+ENGINES = {"ramalyze":"mmtbx.ramalyze", "rotalyze":"mmtbx.rotalyze",
+           "cbetadev":"mmtbx.cbetadev", "clashscore":"mmtbx.clashscore",
+           "molprobity":"mmtbx.molprobity"}
+
+def availability():
+    prefix=os.environ.get("PANBIO_CCTBX_BIN","")
+    return {key: shutil.which(str(Path(prefix)/cmd) if prefix else cmd)
+            for key,cmd in ENGINES.items()}
+
+def validate(data, selected, *, timeout=240):
+    if not data or len(data)>15*1024*1024 or not any(l.startswith(b"ATOM  ") for l in data.splitlines()):
+        raise ValueError("Provide a PDB coordinate file containing ATOM records (max 15 MB).")
+    if sum(l.startswith(b"MODEL ") for l in data.splitlines())>1:
+        raise ValueError("Upload a single coordinate model for comparable statistics.")
+    if not selected or any(k not in ENGINES for k in selected):
+        raise ValueError("Select supported validation engines.")
+    paths=availability()
+    results={}
+    with tempfile.TemporaryDirectory(prefix="panbio_mp_") as tmp:
+        pdb=Path(tmp)/"input.pdb"
+        pdb.write_bytes(data)
+        for key in dict.fromkeys(selected):
+            executable=paths[key]
+            if not executable:
+                results[key]={"status":"Unavailable","stdout":"","stderr":"Native CCTBX dispatcher not installed.","files":{}}
+                continue
+            # Use native defaults; preserve exact outputs and report engine failures.
+            args=[executable,str(pdb)]
+            with tempfile.TemporaryDirectory(dir=tmp) as work:
+                try:
+                    proc=subprocess.run(args,cwd=work,capture_output=True,text=True,
+                        errors="replace",timeout=timeout,check=False)
+                    files={}
+                    for p in Path(work).iterdir():
+                        if p.is_file() and not p.is_symlink() and p.stat().st_size<=10*1024*1024:
+                            files[p.name]=p.read_bytes()
+                    results[key]={"status":"Completed" if proc.returncode==0 and proc.stdout.strip() else "Failed",
+                        "returncode":proc.returncode,"stdout":proc.stdout,"stderr":proc.stderr,
+                        "command":[ENGINES[key],"input.pdb"],"files":files}
+                except (OSError,subprocess.TimeoutExpired) as e:
+                    results[key]={"status":"Failed","stdout":"","stderr":str(e),"files":{}}
+    return results
+
+def validation_zip(name,data,results):
+    a=Archive({"source":name,"engine":"Native CCTBX/MolProbity command-line dispatchers",
+        "scope":"Single coordinate model; native engine defaults",
+        "limitations":["No surrogate rotamer or clashscore values. Native reports retained verbatim.",
+                       "Hydrogen handling and any warnings must be checked in native reports."]})
+    a.put("input/original.pdb",data)
+    for key,r in results.items():
+        a.manifest["sections"][key]=r["status"]
+        a.put(key+"/stdout.txt",r["stdout"])
+        a.put(key+"/stderr.txt",r["stderr"])
+        for filename,content in r["files"].items():
+            a.put(key+"/generated/"+filename,content)
+    return a.finish()
