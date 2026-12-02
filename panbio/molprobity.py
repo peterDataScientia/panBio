@@ -12,7 +12,8 @@ ENGINES = {"ramalyze":"mmtbx.ramalyze", "rotalyze":"mmtbx.rotalyze",
 
 def availability():
     prefix=os.environ.get("PANBIO_CCTBX_BIN","")
-    return {key: shutil.which(str(Path(prefix)/cmd) if prefix else cmd)
+    return {key: next((p for alias in (cmd, "molprobity."+key, "phenix."+key)
+                       if (p:=shutil.which(str(Path(prefix)/alias) if prefix else alias))),None)
             for key,cmd in ENGINES.items()}
 
 def validate(data, selected, *, timeout=240):
@@ -44,7 +45,7 @@ def validate(data, selected, *, timeout=240):
                             files[p.name]=p.read_bytes()
                     results[key]={"status":"Completed" if proc.returncode==0 and proc.stdout.strip() else "Failed",
                         "returncode":proc.returncode,"stdout":proc.stdout,"stderr":proc.stderr,
-                        "command":[ENGINES[key],"input.pdb"],"files":files}
+                        "command":[Path(executable).name,"input.pdb"],"files":files}
                 except (OSError,subprocess.TimeoutExpired) as e:
                     results[key]={"status":"Failed","stdout":"","stderr":str(e),"files":{}}
     return results
