@@ -48,7 +48,8 @@ jobs:
           conda install -y -p "$prefix" "$pkg"
           rm "$pkg"
           conda run -p "$prefix" python -c "import libtbx.load_env; from mmtbx.command_line import rebuild_rotarama_cache; rebuild_rotarama_cache.run()"
-          conda run -n base python -m pip install conda-pack==0.8.1
+          conda run -n base python -m pip install "setuptools==80.9.0" conda-pack==0.8.1
+          conda run -n base python -c "import pkg_resources; import conda_pack"
           conda run -n base conda-pack -p "$prefix" -o "$RUNNER_TEMP/runtime.tar.gz" --compress-level 3
           du -sb "$prefix" | cut -f1 > "$RUNNER_TEMP/runtime-size"
           # Remove the original environment so the relocation test cannot use it.
