@@ -135,3 +135,28 @@ if(focus.length)v.zoomTo({or:focus});else v.zoomTo();v.render();
 }catch(e){document.getElementById('legend').textContent=String(e)}</script></body></html>"""
     values={"NAMES":js(result["names"]),"PDBS":js(result["aligned"]),"SELS":js(sels),"HEIGHT":str(int(height))}
     return re.sub(r"\b(?:NAMES|PDBS|SELS)\b|HEIGHT(?=px)",lambda m:values[m.group()],template)
+
+
+def parse_residue_selection(text, options):
+    """Accept comma, semicolon or whitespace-delimited reference residue IDs.
+    Bare numbers/insertion codes resolve only when unique in the reference.
+    Reject unknown or ambiguous entries rather than partially selecting a site.
+    """
+    tokens = [t for t in re.split(r"[,;\s]+", text.strip()) if t]
+    selected, errors = [], []
+    for token in tokens:
+        if token in options:
+            matches = [token]
+        elif re.fullmatch(r"-?\d+[A-Za-z]?", token):
+            matches = [k for k in options if k.split(":", 1)[-1] == token]
+        else:
+            matches = []
+        if len(matches) != 1:
+            errors.append(f"{token}: " + ("ambiguous; use chain:residue" if matches else "not found in reference"))
+        elif matches[0] not in selected:
+            selected.append(matches[0])
+    if errors:
+        raise ValueError("; ".join(errors))
+    if len(selected) > 30:
+        raise ValueError("Choose at most 30 unique reference residues")
+    return selected
