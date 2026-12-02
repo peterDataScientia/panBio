@@ -15,6 +15,7 @@ from panbio.plots import topology_svg, sheet_svg, rama_svg, xy_svg
 from panbio.viewer import viewer_html
 from panbio.dynamics import analyse_trajectory
 from panbio.figure_style import configure_figures
+from panbio.archive import structure_zip, trajectory_zip, archive_name, annotation_field
 from panbio.stereochemistry import backbone_records, reference_grid, assess, reference_svg, TABLES, torsion_atoms
 
 st.set_page_config(page_title="PanBio",layout="wide")
@@ -88,8 +89,37 @@ with st.sidebar:
     ligands=st.checkbox("Show non-water hetero atoms",value=True)
     st.caption("3D viewer requires WebGL and access to the 3Dmol.js CDN.")
 
+def figure_settings():
+    return dict(width_mm=fw,height_mm=fh,font_scale=fs,color=fc,format="png",dpi=600)
+
+def full_zip_control(key,name,builder):
+    settings=figure_settings()
+    current=st.session_state.get(key)
+    if current is not None and current[0]!=settings:
+        st.session_state.pop(key,None)
+    if st.button("Prepare full ZIP",key=key+"_prepare"):
+        st.session_state.pop(key,None)
+        try:
+            with st.spinner("Building full results archive…"):
+                archive=builder(settings)
+            st.session_state[key]=(settings,archive)
+        except Exception as e:
+            st.error(f"ZIP export failed: {e}")
+    current=st.session_state.get(key)
+    if current is not None:
+        from zipfile import ZipFile
+        from io import BytesIO
+        import json
+        with ZipFile(BytesIO(current[1])) as z:
+            manifest=json.loads(z.read("manifest.json"))
+        incomplete=[f"{k}: {v}" for k,v in manifest["sections"].items() if v.startswith("Incomplete:")]
+        if incomplete:
+            st.warning("Some sections could not be generated. See manifest.json: "+"; ".join(incomplete))
+        st.download_button("Download full ZIP",current[1],archive_name(name),"application/zip",key=key+"_download")
+        st.caption(f"{len(manifest['files'])+1} files · {len(current[1])/1048576:.2f} MB")
+
 if go:
-    for k in ("result","contacts","geom","coords","chain_filter"):
+    for k in ("result","contacts","geom","coords","chain_filter","static_full_zip"):
         st.session_state.pop(k,None)
     try:
         if source=="Upload PDB" and not upload: raise ValueError("Select a PDB file.")
@@ -154,6 +184,7 @@ def md_page():
     st.caption("Cloud limits: 15 MB topology, 200 MB trajectory, 100,000 total atoms, 20,000 protein atoms, 500 sampled frames.")
     if st.button("Analyse trajectory",type="primary"):
         st.session_state.pop("md_result",None)
+        st.session_state.pop("md_full_zip",None)
         if not top or not traj: st.error("Select both files.")
         else:
             try:
@@ -166,6 +197,8 @@ def md_page():
     if "md_result" not in st.session_state: return
     tn,fn,result=st.session_state["md_result"]
     st.subheader(f"Results: {fn}")
+    st.caption("Full ZIP contains all computed MD tables and plots; original trajectory and topology are excluded.")
+    full_zip_control("md_full_zip",fn,lambda settings:trajectory_zip(tn,fn,result,settings=settings))
     st.caption(f"Topology: {tn} · stride {result['stride']} · C-alpha fit to first sampled frame")
     a,b,c=st.columns(3)
     a.metric("Sampled frames",result["n_frames"]);b.metric("Protein atoms",result["n_protein_atoms"]);c.metric("C-alpha atoms",result["n_ca"])
@@ -218,6 +251,8 @@ elif "result" not in st.session_state:
 else:
     name,rows,bridges,hb,raw,data=st.session_state["result"]
     st.subheader(name)
+    st.caption("Full ZIP analyses all chains across static modules, regardless of the current chain filter. Includes the original PDB and raw DSSP.")
+    full_zip_control("static_full_zip",name,lambda settings:structure_zip(name,rows,bridges,hb,raw,data,engine=installed_dssp(),settings=settings))
     chains=sorted({r["chain"] for r in rows})
     chain=st.selectbox("Chain filter",["All chains"]+chains,key="chain_filter")
     selected=[r for r in rows if chain=="All chains" or r["chain"]==chain]
@@ -404,20 +439,15 @@ else:
             geometry=[r for r in geometry if r["residue"] in labs]
             if geometry:
                 show_svg(rama_svg(geometry),"panbio_ramachandran.svg")
-                swiss=any(b"SWISS-MODEL" in line.upper() for line in data.splitlines() if line[:6].strip() not in (b"ATOM",b"HETATM"))
-                theoretical=any(line.startswith(b"EXPDTA") and b"THEORETICAL MODEL" in line.upper() for line in data.splitlines())
-                experimental=any(line.startswith(b"EXPDTA") and any(method in line.upper() for method in (b"X-RAY DIFFRACTION",b"NEUTRON DIFFRACTION",b"ELECTRON DIFFRACTION")) for line in data.splitlines())
-                finite_values=[r["CA_B_factor_A2"] for r in geometry if r["CA_B_factor_A2"] is not None]
-                quality=swiss and bool(finite_values) and all(0<=v<=1 for v in finite_values)
-                field="CA_local_quality_score" if quality else "CA_B_factor_A2" if experimental and not (swiss or theoretical) else "CA_coordinate_file_annotation"
+                field,quantity=annotation_field(data,geometry)
+                quality=field=="CA_local_quality_score"
                 display_geometry=[{**{k:v for k,v in r.items() if k!="CA_B_factor_A2"},field:r["CA_B_factor_A2"]} for r in geometry]
                 st.dataframe(display_geometry,hide_index=True,use_container_width=True);export(display_geometry,"backbone_geometry.csv")
                 pick=st.selectbox("Inspect backbone torsion",geometry,format_func=lambda r:f'{r["residue"]} {r["aa"]} | phi {r["phi_deg"]}°, psi {r["psi_deg"]}°')
                 render(data,rows,[r["index"] for r in selected if label(r)==pick["residue"]])
                 finite_b=[r for r in geometry if r["CA_B_factor_A2"] is not None]
                 if finite_b:
-                    quantity="Local model quality score" if quality else "C-alpha B-factor" if field=="CA_B_factor_A2" else "C-alpha coordinate-file annotation"
-                    axis=quantity if field!="CA_B_factor_A2" else "Å²"
+                    axis=quantity
                     show_svg(xy_svg(range(1,len(finite_b)+1),[r["CA_B_factor_A2"] for r in finite_b],quantity,"Selected geometry record",axis),field+".png")
                     if quality:
                         st.caption("SWISS-MODEL stores local quality estimates (0–1) in the PDB B-factor column. These are dimensionless, not atomic displacement parameters. Confirm the specific score method in the original model report.")
