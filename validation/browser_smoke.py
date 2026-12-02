@@ -1,5 +1,7 @@
 """Browser smoke test: real structure, Streamlit controls and rendered assessment."""
 from pathlib import Path
+import runpy
+VERSION=runpy.run_path(str(Path(__file__).resolve().parents[1]/'panbio'/'__init__.py'))['__version__']
 from playwright.sync_api import sync_playwright, expect
 
 with sync_playwright() as p:
@@ -7,7 +9,7 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={"width":1440,"height":1000})
     page.set_default_timeout(30000)
     page.goto("http://127.0.0.1:8501")
-    expect(page.get_by_text("Molecular Structure Intelligence | v0.3.1",exact=True)).to_be_visible()
+    expect(page.get_by_text(f"Molecular Structure Intelligence | v{VERSION}",exact=True)).to_be_visible()
     page.get_by_text("Structural geometry",exact=True).click()
     page.get_by_role("button",name="Analyse structure").click()
     expect(page.get_by_text("Backbone stereochemistry — experimental preview",exact=True)).to_be_visible(timeout=120000)
