@@ -78,12 +78,29 @@ def dssp_info():
     return exe, version_text.splitlines()[0] if match else "version unknown", major, options
 
 
+def dssp_compatible_pdb(pdb_bytes):
+    """Preserve coordinates and model provenance in a private DSSP input copy.
+
+    Legacy theoretical-model EXPDTA records are rejected by modern libcifpp
+    experimental-method enumerations. Do not claim an experimental method.
+    """
+    lines = []
+    for line in pdb_bytes.splitlines(keepends=True):
+        if line.startswith(b"EXPDTA") and re.match(
+            rb"THEORETICAL MODEL(?:\s|$|\()", line[10:].strip(), re.I
+        ):
+            line = b"REMARK 999 " + line[10:]
+        lines.append(line)
+    data = b"".join(lines)
+    return data if data.startswith(b"HEADER") else b"HEADER    PANBIO INPUT\n" + data
+
+
 def run_dssp(pdb_bytes, *, force_ccd=False):
     exe, version, major, options = dssp_info()
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp)/"input.pdb"
         out = Path(tmp)/"output.dssp"
-        src.write_bytes(pdb_bytes if pdb_bytes.startswith(b"HEADER") else b"HEADER    PANBIO INPUT\n"+pdb_bytes)
+        src.write_bytes(dssp_compatible_pdb(pdb_bytes))
         # DSSP 4 chooses classic output from the .dssp extension even if
         # --output-format is absent. DSSP 2/3 use explicit input/output flags.
         legacy = major is not None and major < 4
