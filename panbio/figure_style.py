@@ -1,7 +1,7 @@
 """Publication plots using the actual Figentra 0.2.0 style API."""
 from contextvars import ContextVar
 from threading import RLock
-from io import StringIO
+from io import StringIO, BytesIO
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -12,8 +12,9 @@ import numpy as np
 _OPTIONS=ContextVar("figure_options",default=None)
 _LOCK=RLock()
 
-def configure_figures(width=130,height=100,scale=1.0,color="#184E77"):
-    _OPTIONS.set((float(width),float(height),float(scale),color))
+def configure_figures(width=130,height=100,scale=1.0,color="#184E77",output_format="svg"):
+    if output_format not in ("svg","png"): raise ValueError("Unsupported figure format")
+    _OPTIONS.set((float(width),float(height),float(scale),color,output_format))
 
 def _label(text):
     # Figentra normalizes its known units; PanBio additionally uses ns and ps.
@@ -24,7 +25,7 @@ def _label(text):
     return text
 
 def _render(draw,xlabel,ylabel,equal=False):
-    w,h,scale,color=_OPTIONS.get() or (*APPROVED_STYLE["size_mm"],1.0,"#184E77")
+    w,h,scale,color,fmt=_OPTIONS.get() or (*APPROVED_STYLE["size_mm"],1.0,"#184E77","svg")
     with _LOCK, style_context():
         fig,ax=plt.subplots(figsize=(w/25.4,h/25.4))
         try:
@@ -38,10 +39,15 @@ def _render(draw,xlabel,ylabel,equal=False):
             legend=ax.get_legend()
             if legend:
                 for label in legend.get_texts(): label.set_fontsize(APPROVED_STYLE["legend_pt"]*scale)
-            fig.tight_layout(pad=0.8)
-            buf=StringIO()
-            fig.savefig(buf,format="svg",facecolor="white",dpi=APPROVED_STYLE["dpi"])
-            return buf.getvalue().strip()
+            ax.set_title("")
+            for label in (ax.xaxis.label, ax.yaxis.label, *ax.get_xticklabels(), *ax.get_yticklabels()):
+                label.set_fontweight("bold")
+            ax.tick_params(axis="both",width=2,length=6,direction="out")
+            for side in ("left","bottom"): ax.spines[side].set_linewidth(2)
+            fig.tight_layout(pad=1.2)
+            buf=BytesIO() if fmt=="png" else StringIO()
+            fig.savefig(buf,format=fmt,facecolor="white",dpi=600 if fmt=="png" else APPROVED_STYLE["dpi"])
+            return buf.getvalue() if fmt=="png" else buf.getvalue().strip()
         finally:
             plt.close(fig)
 
