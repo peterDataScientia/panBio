@@ -3,6 +3,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import sys
 from pathlib import Path
 from .archive import Archive
 
@@ -12,7 +13,7 @@ ENGINES = {"ramalyze":"mmtbx.ramalyze", "rotalyze":"mmtbx.rotalyze",
 
 def availability():
     prefix=os.environ.get("PANBIO_CCTBX_BIN","")
-    return {key: next((p for alias in (cmd, "molprobity."+key, "phenix."+key)
+    return {key: next((p for alias in (("mmtbx.clashscore2","molprobity.clashscore2","phenix.clashscore2") if key=="clashscore" else (cmd, "molprobity."+key, "phenix."+key))
                        if (p:=shutil.which(str(Path(prefix)/alias) if prefix else alias))),None)
             for key,cmd in ENGINES.items()}
 
@@ -35,17 +36,19 @@ def validate(data, selected, *, timeout=240):
                 continue
             # Use native defaults; preserve exact outputs and report engine failures.
             args=[executable,str(pdb)]
+            if key in ("rotalyze","clashscore","molprobity") and executable.startswith("/usr/") and Path("/usr/bin/python3").exists():
+                args=["/usr/bin/python3",str(Path(__file__).with_name("cctbx_worker.py")),key,str(pdb)]
             with tempfile.TemporaryDirectory(dir=tmp) as work:
                 try:
                     proc=subprocess.run(args,cwd=work,capture_output=True,text=True,
-                        errors="replace",timeout=timeout,check=False)
+                        errors="replace",timeout=max(timeout,900) if key in ("rotalyze","clashscore","molprobity") else timeout,check=False)
                     files={}
                     for p in Path(work).iterdir():
                         if p.is_file() and not p.is_symlink() and p.stat().st_size<=10*1024*1024:
                             files[p.name]=p.read_bytes()
                     results[key]={"status":"Completed" if proc.returncode==0 and proc.stdout.strip() else "Failed",
                         "returncode":proc.returncode,"stdout":proc.stdout,"stderr":proc.stderr,
-                        "command":[Path(executable).name,"input.pdb"],"files":files}
+                        "command":[Path(executable).name,"input.pdb"],"invocation": [str(x) for x in args[:-1]],"files":files}
                 except (OSError,subprocess.TimeoutExpired) as e:
                     results[key]={"status":"Failed","stdout":"","stderr":str(e),"files":{}}
     return results
