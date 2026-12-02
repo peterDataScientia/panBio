@@ -115,3 +115,45 @@ def validation_zip(name,data,results):
         for filename,content in r["files"].items():
             a.put(key+"/generated/"+filename,content)
     return a.finish()
+
+
+MAX_BATCH_MODELS=20
+MAX_BATCH_BYTES=60*1024*1024
+
+def validate_batch(models, selected, *, progress=None, timeout=240):
+    """Process independent PDB files sequentially; one bad input must not abort the batch."""
+    models=list(models)
+    if not 1<=len(models)<=MAX_BATCH_MODELS:
+        raise ValueError(f"Upload 1–{MAX_BATCH_MODELS} single-model PDB files.")
+    if sum(len(data) for _,data in models)>MAX_BATCH_BYTES:
+        raise ValueError("Combined PDB upload must not exceed 60 MiB.")
+    if not selected or any(k not in ENGINES for k in selected):
+        raise ValueError("Select supported validation engines.")
+    results=[]
+    for index,(name,data) in enumerate(models,1):
+        if progress:
+            progress(index-1,len(models),name)
+        try:
+            report=validate(data,selected,timeout=timeout)
+        except Exception as exc:
+            report={k:{"status":"Failed","stdout":"","stderr":str(exc),"files":{}}
+                    for k in dict.fromkeys(selected)}
+        results.append((name,data,report))
+        if progress:
+            progress(index,len(models),name)
+    return results
+
+def batch_validation_zip(batch):
+    """Include independent, uniquely indexed model ZIPs and an execution-status CSV."""
+    from .archive import archive_name
+    a=Archive({"engine":"Native CCTBX/MolProbity","scope":"Independent single-model PDB batch",
+               "model_count":len(batch),"limitations":["Execution success is not a structural quality pass."]})
+    rows=[]
+    for i,(name,data,results) in enumerate(batch,1):
+        folder=f"models/{i:03d}_"
+        a.put(folder+archive_name(name+"_MolProbity"),validation_zip(name,data,results))
+        for key,r in results.items():
+            rows.append({"model_index":i,"structure":name,"engine":key,"status":r["status"]})
+            a.manifest["sections"][f"{i:03d}/{key}"]=r["status"]
+    a.table("batch_status.csv",rows)
+    return a.finish()
