@@ -17,6 +17,7 @@ from panbio.dynamics import analyse_trajectory
 from panbio.figure_style import configure_figures
 from panbio.archive import structure_zip, trajectory_zip, archive_name, annotation_field
 from panbio.comparison import chains as comparison_chains, compare, site_distances, overlay_html, comparison_zip
+from panbio.active_site import analyze_site, site_overlay
 from panbio.stereochemistry import backbone_records, reference_grid, assess, reference_svg, TABLES, torsion_atoms
 
 st.set_page_config(page_title="PanBio",layout="wide")
@@ -292,11 +293,35 @@ def comparison_page():
     ab=b.text_input("Atom B","CA").strip().upper()
     site=site_distances(result,ra,aa,rb,ab)
     st.dataframe(site,hide_index=True,use_container_width=True)
-    site_key=(ra,aa,rb,ab)
+    st.subheader("Active-site interaction network")
+    st.caption("Choose literature-supported reference residues. Geometry is evaluated on mapped residues in every model; no catalytic identity, protonation or hydrogen positions are inferred.")
+    chosen=st.multiselect("Active-site reference residues",options,max_selections=30,key="active_site_residues")
+    network=None
+    if len(chosen)>=2:
+        try:
+            network=analyze_site(result,chosen)
+            st.write("Common active-site C-alpha positions:",len(network["common_CA"]))
+            st.dataframe(network["rmsd"],hide_index=True,use_container_width=True)
+            st.caption("Global-fit site RMSD retains the whole-protein fit; local-refit RMSD measures internal site geometry after a separate site fit (at least three noncollinear C-alpha atoms).")
+            components.html(site_overlay(result,network,height),height=height+55)
+            for key,label_text in (("coverage","Residue mapping and coverage"),("distances","Pairwise minimum heavy-atom and C-alpha distances"),("torsions","Side-chain chi torsions"),("interactions","Hydrogen-bond and salt-bridge candidates")):
+                with st.expander(label_text,expanded=key=="interactions"):
+                    records=network[key]
+                    if records:
+                        st.dataframe(records,hide_index=True,use_container_width=True)
+                        export(records,"active_site_"+key+".csv")
+                    else:
+                        st.info("No records meet the available geometry criteria.")
+            st.caption("Hydrogen-bond screen: donor–acceptor distance ≤3.5 Å; explicit attached H, when present, must also give D–H···A angle ≥120° and H···A distance ≤2.6 Å. Without hydrogen coordinates only distance candidates are reported. Salt bridges use standard Arg/Lys–Asp/Glu ionisation assumptions and ≤4 Å. Side-chain torsions are not rotamer validation; symmetry-equivalent atom labels can differ.")
+        except Exception as e:
+            st.error("Active-site analysis: "+str(e))
+    else:
+        st.info("Select at least two reference residues for network analysis.")
+    site_key=(ra,aa,rb,ab,tuple(chosen))
     if st.session_state.get("comparison_site_key")!=site_key:
         st.session_state.pop("comparison_archive",None)
         st.session_state["comparison_site_key"]=site_key
-    full_zip_control("comparison_archive","structure_comparison",lambda settings:comparison_zip(result,site,settings))
+    full_zip_control("comparison_archive","structure_comparison",lambda settings:comparison_zip(result,site,settings,network=network))
     st.info("Pocket detection, rotamer validation and clashscore require separately validated engines; they are not calculated in this module.")
 
 def methods_page():
