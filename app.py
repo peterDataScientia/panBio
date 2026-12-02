@@ -368,7 +368,7 @@ def pocket_page():
     chain=st.text_input("Chain ID (blank for all chains)",key="pocket_chain").strip()
     sub=st.checkbox("Include subpockets",value=False,key="pocket_sub")
     if st.button("Submit pocket prediction",disabled=not allowed,type="primary"):
-        for k in ("pocket_job","pocket_upload","pocket_result","pocket_zip","pocket_selected"):
+        for k in ("pocket_job","pocket_upload","pocket_result","pocket_zip","pocket_selected","pocket_ranking"):
             st.session_state.pop(k,None)
         try:
             name=upload.name if upload is not None else pid
@@ -413,6 +413,7 @@ def pocket_page():
                 table=pockets.fetch_file(meta["result_table"])
                 st.session_state["pocket_result"]=(meta,table)
                 st.session_state.pop("pocket_zip",None)
+                st.session_state.pop("pocket_ranking",None)
         except Exception as e:st.error(str(e))
     if "pocket_result" not in st.session_state:return
     meta,table=st.session_state["pocket_result"]
@@ -438,7 +439,58 @@ def pocket_page():
             try:
                 components.html(viewer_html(current[1],[],height=height,mode="Sticks"),height=height+70)
             except Exception as e:st.warning(str(e))
-    full_zip_control("pocket_zip",name+"_DoGSite3",lambda settings:pockets.pocket_archive(name,job,meta,table))
+    st.subheader("Functional pocket ranking")
+    st.caption("Enter known functional residues using explicit chain:residue IDs in this submitted structure. Ranking prioritises essential residue hits, then total target hits. This is not a druggability score.")
+    target_text=st.text_area("Functional residue IDs",placeholder="A:106, A:198, A:201, A:269, A:339, A:413",key="pocket_targets")
+    essential_text=st.text_input("Essential residue IDs (optional)",placeholder="A:198, A:413",key="pocket_essential")
+    ranking_key=(job,target_text,essential_text)
+    previous=st.session_state.get("pocket_ranking")
+    if previous is not None and previous[0]!=ranking_key:
+        st.session_state.pop("pocket_ranking",None)
+        st.session_state.pop("pocket_zip",None)
+    valid=True
+    targets=[]; essential=[]
+    if target_text.strip() or essential_text.strip():
+        try:
+            targets=pockets.parse_targets(target_text)
+            essential=pockets.parse_targets(essential_text) if essential_text.strip() else []
+            if not set(essential)<=set(targets):raise ValueError("Essential residues must also appear in the functional residue list.")
+        except ValueError as e:
+            st.error(str(e));valid=False
+    if st.button("Rank pockets by functional coverage",disabled=not(valid and targets)):
+        st.session_state.pop("pocket_ranking",None)
+        st.session_state.pop("pocket_zip",None)
+        try:
+            with st.spinner("Matching pocket-lining residues…"):
+                ranking=pockets.functional_ranking(meta,table,targets,essential)
+            st.session_state["pocket_ranking"]=(ranking_key,ranking)
+        except Exception as e:st.error(str(e))
+    current=st.session_state.get("pocket_ranking")
+    ranking=current[1] if current and current[0]==ranking_key else None
+    if ranking is not None:
+        st.dataframe(ranking["rows"],hide_index=True,use_container_width=True)
+        export(ranking["rows"],"functional_pocket_ranking.csv")
+        with st.expander("Residue membership matrix"):
+            import pandas as pd
+            membership=pd.DataFrame(ranking["membership"])
+            st.dataframe(membership.pivot(index="pocket",columns="residue",values="present"),use_container_width=True)
+            export(ranking["membership"],"functional_residue_membership.csv")
+        if not ranking["complete"]:
+            st.warning("Incomplete pocket files: final ranks withheld. "+ "; ".join(ranking["errors"]))
+        else:
+            leaders=[r["pocket"] for r in ranking["rows"] if r["functional_rank"]==1 and r["target_hits"]>0]
+            if leaders:st.write("Highest functional coverage:",", ".join(leaders))
+            else:st.info("No detected pocket contains a selected functional residue.")
+    try:
+        descriptors=pockets.pocket_table(table)
+        if not any(re.sub(r"[^a-z]","",str(c).lower()) in ("drugscore","druggability","druggabilityscore") for c in descriptors.columns):
+            st.info("This API result does not contain an explicit druggability score. No score has been inferred.")
+    except Exception:pass
+    if valid and (not targets or ranking is not None):
+        full_zip_control("pocket_zip",name+"_DoGSite3",lambda settings:pockets.pocket_archive(name,job,meta,table,ranking=ranking))
+    else:
+        st.session_state.pop("pocket_zip",None)
+        st.info("Complete functional ranking before preparing a ZIP, or clear the residue inputs to export descriptors only.")
     st.caption("Predicted cavities are not confirmed catalytic sites. Drug scores are model predictions, not measured binding affinities.")
 
 def methods_page():
