@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.1 — GitHub-hosted native runtime
+Restore lightweight Streamlit pip deployment. Build CCTBX 2025.11 and reference libraries on GitHub Actions, pack and relocate the runtime, and publish checksum-verified release assets only after matching the native 1UBQ benchmark. All-atom validation installs the runtime on demand; model files remain on the application server. Live Streamlit resource compatibility is not yet verified.
+
 ## 0.4.0 — Comparative structure, functional pockets and all-atom validation
 Add multi-model structural comparison, mapped active-site distances and torsions, local RMSD, bulk residue selection, DoGSite3 remote pocket prediction, functional residue ranking and comprehensive ZIP exports. Export quantitative Figentra PNG figures at 600 dpi. Add native CCTBX/MolProbity rotamer and Clashscore2 validation with version-matched Conda reference data and scientific report checks. Native 1UBQ Docker and Conda benchmarks passed; production Streamlit execution remains to be confirmed. Pocket predictions and geometric contacts are not experimental binding evidence.
 
