@@ -1,0 +1,30 @@
+name: Native MolProbity benchmark
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Dockerfile.molprobity'
+      - 'panbio/molprobity.py'
+      - 'validation/native_molprobity.py'
+      - '.github/workflows/molprobity-native.yml'
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build complete scientific environment
+        run: docker build -f Dockerfile.molprobity -t panbio-molprobity .
+      - name: Run native rotamer and clashscore benchmark
+        run: |
+          mkdir -p native-results
+          curl -fL --retry 3 https://files.rcsb.org/download/1UBQ.pdb -o native-results/1UBQ.pdb
+          docker run --rm -v "${{ github.workspace }}/native-results:/results" panbio-molprobity /opt/conda/bin/python -m validation.native_molprobity /results/1UBQ.pdb /results
+      - name: Preserve scientific results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-molprobity-evidence
+          path: native-results/
+          if-no-files-found: warn
