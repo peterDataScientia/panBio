@@ -30,5 +30,30 @@ class PocketTests(unittest.TestCase):
             self.assertIn("residues/001_pocket.pdb",z.namelist())
             self.assertIn("manifest.json",z.namelist())
 
+class FunctionalRankingTests(unittest.TestCase):
+    def test_ranking(self):
+        urls=["https://proteins.plus/results/model_P_1_res.pdb","https://proteins.plus/results/model_P_2_res.pdb"]
+        table=b"name\tvolume\nP_1\t248.32\nP_2\t222.72\n"
+        def residue(n):
+            return f"ATOM      1  CA  GLU A{n:4d}       0.000   0.000   0.000  1.00 20.00           C\n".encode()
+        def load(url):
+            return residue(201) if url==urls[0] else residue(198)+residue(413)+residue(201)
+        result=pockets.functional_ranking({"residues":urls},table,["A:198","A:201","A:413"],["A:198","A:413"],loader=load)
+        self.assertTrue(result["complete"])
+        self.assertEqual(result["rows"][0]["pocket"],"P_2")
+        self.assertEqual(result["rows"][0]["functional_rank"],1)
+        self.assertEqual(result["rows"][0]["coverage_pct"],100)
+        missing=pockets.functional_ranking({"residues":urls[:1]},table,["A:198"],loader=load)
+        self.assertFalse(missing["complete"])
+        self.assertTrue(all(r["functional_rank"] is None for r in missing["rows"]))
+    def test_parameters_json(self):
+        import json
+        meta={"parameters":{"chain":"all"}}
+        with ZipFile(BytesIO(pockets.pocket_archive("model","job",meta,b"name\tvolume\nP_1\t1\n"))) as z:
+            self.assertEqual(json.loads(z.read("parameters.json")),{"chain":"all"})
+    def test_explicit_ids(self):
+        self.assertEqual(pockets.parse_targets("A:198, A:413 A:198"),["A:198","A:413"])
+        with self.assertRaises(ValueError):pockets.parse_targets("198")
+
 if __name__=="__main__":
     unittest.main()
