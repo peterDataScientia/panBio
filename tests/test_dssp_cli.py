@@ -3,7 +3,7 @@ from pathlib import Path
 from subprocess import CompletedProcess
 import unittest
 from unittest.mock import patch
-from panbio.analysis import run_dssp
+from panbio.analysis import run_dssp, dssp_compatible_pdb
 from test_core import line
 
 RAW = " #  RESIDUE AA STRUCTURE\n" + line(1, "H") + "\n"
@@ -59,6 +59,30 @@ class TestDsspCLI(unittest.TestCase):
         calls = self.exercise("3.0.0", "-i -o")
         self.assertIn("-i", calls[-1][0])
         self.assertIn("-o", calls[-1][0])
+
+class TestTheoreticalMetadata(unittest.TestCase):
+    def test_swiss_model_preserves_coordinate_records(self):
+        atom = b"ATOM      1  CA  ALA A   1      12.345  23.456  34.567  1.00 20.00           C  "
+        ligand = b"HETATM    2  O   HOH A   2      15.000  25.000  35.000  1.00 20.00           O  "
+        original = b"\n".join([
+            b"HEADER    MODEL", b"TITLE     SWISS-MODEL",
+            b"EXPDTA    THEORETICAL MODEL (SWISS-MODEL SERVER)",
+            b"AUTHOR    SWISS-MODEL", b"REMARK   1 MODEL INFORMATION",
+            atom, b"TER", ligand, b"END", b""])
+        result = dssp_compatible_pdb(original)
+        self.assertEqual(result.splitlines(), [
+            b"HEADER    THEORETICAL MODEL", atom, b"TER", ligand, b"END"])
+        self.assertIn(b"AUTHOR", original)
+        self.assertNotIn(b"EXPDTA", result)
+
+    def test_experimental_metadata_unchanged(self):
+        original = b"HEADER    PROTEIN\nEXPDTA    X-RAY DIFFRACTION\nAUTHOR    TEST\nEND\n"
+        self.assertEqual(dssp_compatible_pdb(original), original)
+
+    def test_theoretical_without_atoms_rejected(self):
+        with self.assertRaisesRegex(ValueError, "no ATOM records"):
+            dssp_compatible_pdb(b"EXPDTA    THEORETICAL MODEL\nEND\n")
+
 
 if __name__ == "__main__":
     unittest.main()
