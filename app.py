@@ -511,7 +511,12 @@ def molprobity_page():
     st.dataframe([{"Engine":k,"Availability":"Installed" if v else "Unavailable"} for k,v in paths.items()],hide_index=True)
     if not all(paths.values()):
         st.warning("Some native CCTBX dispatchers are unavailable. Use the CCTBX-enabled deployment; installing Python bindings alone is not sufficient.")
-    uploads=st.file_uploader("Single-model PDB structures",type=["pdb","ent"],accept_multiple_files=True,key="mp_upload")
+    uploads=st.file_uploader("Upload PDB structures (1–20 files)",type=["pdb","ent"],accept_multiple_files=True,key="mp_upload")
+    total_bytes=sum(u.size for u in uploads)
+    batch_ok=0<len(uploads)<=molprobity.MAX_BATCH_MODELS and total_bytes<=molprobity.MAX_BATCH_BYTES
+    st.caption(f"{len(uploads)} selected · {total_bytes/1024**2:.2f} MiB · sequential processing · one coordinate model per file")
+    if uploads and not batch_ok:
+        st.error("Maximum 20 structures and 60 MiB combined input per batch.")
     selected=st.multiselect("Validation engines",list(paths),default=[k for k in ("rotalyze","clashscore","ramalyze","cbetadev") if paths[k]],key="mp_engines")
     import hashlib
     signature=(tuple((u.name,hashlib.sha256(u.getvalue()).hexdigest()) for u in uploads),tuple(selected))
@@ -519,18 +524,24 @@ def molprobity_page():
     if saved and saved[0]!=signature:
         st.session_state.pop("mp_results",None)
         saved=None
-    if st.button("Run native structural validation",disabled=not(uploads and selected and any(paths[k] for k in selected) and len(uploads)<=3)):
+    if st.button("Run native structural validation",disabled=not(batch_ok and selected and any(paths[k] for k in selected))):
         st.session_state.pop("mp_results",None)
         saved=None
         try:
-            with st.spinner("Running native validation engines"):
-                results=[(u.name,u.getvalue(),molprobity.validate(u.getvalue(),selected)) for u in uploads]
+            bar=st.progress(0.0,text="Preparing batch")
+            def batch_progress(done,total,name):
+                bar.progress(done/total,text=f"{done}/{total} processed · {name}")
+            with st.spinner("Running native validation engines sequentially"):
+                results=molprobity.validate_batch([(u.name,u.getvalue()) for u in uploads],selected,progress=batch_progress)
+            bar.progress(1.0,text="Batch finished; review individual engine statuses.")
             saved=(signature,results)
             st.session_state["mp_results"]=saved
         except Exception as e:
             st.error(str(e))
     if not saved:return
     summary=[]
+    st.subheader("Batch results")
+    st.download_button("Download all validation reports (ZIP)",molprobity.batch_validation_zip(saved[1]),"PanBio_MolProbity_Batch.zip","application/zip",key="mp_batch_zip")
     for idx,(name,data,results) in enumerate(saved[1]):
         st.subheader(name)
         for key,r in results.items():
