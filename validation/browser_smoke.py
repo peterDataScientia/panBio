@@ -16,7 +16,17 @@ with sync_playwright() as p:
     expect(page.get_by_text("Assessment coverage:",exact=False).first).to_be_visible(timeout=120000)
     expect(page.get_by_text("Reference residue category",exact=True)).to_be_visible()
     expect(page.get_by_role("button",name="Download CSV").first).to_be_visible()
-    expect(page.get_by_role("button",name="Download SVG").first).to_be_visible()
+    buttons=page.get_by_role("button",name="Download PNG",exact=True)
+    expect(buttons).to_have_count(4,timeout=120000)
+    with page.expect_download() as download_info:
+        buttons.first.click()
+    download=download_info.value
+    assert download.suggested_filename.endswith(".png")
+    from PIL import Image
+    with Image.open(download.path()) as im:
+        assert im.format=="PNG"
+        assert abs(im.info["dpi"][0]-600)<1
+    expect(page.get_by_role("button",name="Download SVG",exact=True)).to_have_count(0)
     assert page.locator('[data-testid="stException"]').count()==0
     assert "Reference assessment unavailable" not in page.locator("body").inner_text()
     Path("browser-artifacts").mkdir(exist_ok=True)
