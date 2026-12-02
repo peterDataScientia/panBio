@@ -1,7 +1,10 @@
 FROM condaforge/miniforge3:latest
 ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1
-RUN apt-get update && apt-get install -y --no-install-recommends dssp libcifpp-data git && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends dssp libcifpp-data git curl && rm -rf /var/lib/apt/lists/*
 RUN conda create -y -n validation -c conda-forge python=3.11 cctbx-base=2025.11 && conda clean -afy
+RUN curl -fL --retry 3 https://github.com/cctbx/cctbx_project/releases/download/v2025.11/chem_data-2025.11-pyhe0d8492_0.conda -o /tmp/chem_data-2025.11-pyhe0d8492_0.conda && \
+    echo "b157567eeb89a7228c2aa9f9c6a4e6fa4a04250ff063d733950fa6b0d1b5e8f9  /tmp/chem_data-2025.11-pyhe0d8492_0.conda" | sha256sum -c - && \
+    conda install -y -n validation /tmp/chem_data-2025.11-pyhe0d8492_0.conda && rm /tmp/chem_data-2025.11-pyhe0d8492_0.conda && conda clean -afy
 ENV PANBIO_CCTBX_BIN=/opt/conda/envs/validation/bin
 WORKDIR /app
 COPY requirements.txt .
