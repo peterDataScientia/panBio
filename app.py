@@ -45,6 +45,10 @@ def export(rows,name):
     if rows: st.download_button("Download CSV",csv_bytes(rows),name,"text/csv",key=name)
 
 def show_svg(svg,name):
+    if isinstance(svg, bytes):
+        st.image(svg,use_container_width=True)
+        st.download_button("Download PNG",svg,file_name=Path(name).with_suffix(".png").name,mime="image/png",key=name)
+        return
     st.image("data:image/svg+xml;base64,"+base64.b64encode(svg.encode()).decode(),use_container_width=True)
     st.download_button("Download SVG",svg,file_name=name,mime="image/svg+xml",key=name)
 
@@ -76,8 +80,8 @@ with st.sidebar:
         fh=st.number_input("Height [mm]",min_value=80,max_value=300,value=100,step=10)
         fs=st.slider("Font scale",0.8,1.5,1.0,0.1)
         fc=st.color_picker("Data colour","#184E77")
-        st.caption("Applies to quantitative SVG plots. Topology diagrams retain their semantic layout and colours.")
-    configure_figures(fw,fh,fs,fc)
+        st.caption("Applies to quantitative PNG plots (600 dpi). Topology diagrams retain their semantic SVG layout and colours.")
+    configure_figures(fw,fh,fs,fc,output_format="png")
     st.header("3D display")
     mode=st.selectbox("Representation",["Cartoon","Sticks","C-alpha trace"])
     height=st.slider("Viewer height (px)",360,820,520,40)
@@ -179,7 +183,7 @@ def md_page():
         st.line_chart(pd.DataFrame(frames),x="sampled_frame",y=["helix_pct","strand_pct","coil_pct"])
         for key,title in [("helix_pct","Helical fraction"),("strand_pct","Beta-strand fraction"),("coil_pct","Coil fraction")]:
             if any(r["DSSP_assigned_residues"] for r in frames):
-                with st.expander(f"{title} — SVG"):
+                with st.expander(f"{title} — PNG"):
                     show_svg(xy_svg(x,[r[key] for r in frames],title,"Sampled source frame","%"),key+".svg")
         st.caption("MDTraj simplified DSSP (H/E/C); non-assigned NA residues excluded from percentages. Not the external mkdssp output.")
     st.dataframe(frames,hide_index=True,use_container_width=True);export(frames,"trajectory_frames.csv")
@@ -400,13 +404,26 @@ else:
             geometry=[r for r in geometry if r["residue"] in labs]
             if geometry:
                 show_svg(rama_svg(geometry),"panbio_ramachandran.svg")
-                st.dataframe(geometry,hide_index=True,use_container_width=True);export(geometry,"backbone_geometry.csv")
+                swiss=any(b"SWISS-MODEL" in line.upper() for line in data.splitlines() if line[:6].strip() not in (b"ATOM",b"HETATM"))
+                theoretical=any(line.startswith(b"EXPDTA") and b"THEORETICAL MODEL" in line.upper() for line in data.splitlines())
+                experimental=any(line.startswith(b"EXPDTA") and any(method in line.upper() for method in (b"X-RAY DIFFRACTION",b"NEUTRON DIFFRACTION",b"ELECTRON DIFFRACTION")) for line in data.splitlines())
+                finite_values=[r["CA_B_factor_A2"] for r in geometry if r["CA_B_factor_A2"] is not None]
+                quality=swiss and bool(finite_values) and all(0<=v<=1 for v in finite_values)
+                field="CA_local_quality_score" if quality else "CA_B_factor_A2" if experimental and not (swiss or theoretical) else "CA_coordinate_file_annotation"
+                display_geometry=[{**{k:v for k,v in r.items() if k!="CA_B_factor_A2"},field:r["CA_B_factor_A2"]} for r in geometry]
+                st.dataframe(display_geometry,hide_index=True,use_container_width=True);export(display_geometry,"backbone_geometry.csv")
                 pick=st.selectbox("Inspect backbone torsion",geometry,format_func=lambda r:f'{r["residue"]} {r["aa"]} | phi {r["phi_deg"]}°, psi {r["psi_deg"]}°')
                 render(data,rows,[r["index"] for r in selected if label(r)==pick["residue"]])
                 finite_b=[r for r in geometry if r["CA_B_factor_A2"] is not None]
                 if finite_b:
-                    show_svg(xy_svg(range(1,len(finite_b)+1),[r["CA_B_factor_A2"] for r in finite_b],"C-alpha B-factor","Selected geometry record","Å²"),"CA_B_factor.svg")
+                    quantity="Local model quality score" if quality else "C-alpha B-factor" if field=="CA_B_factor_A2" else "C-alpha coordinate-file annotation"
+                    axis=quantity if field!="CA_B_factor_A2" else "Å²"
+                    show_svg(xy_svg(range(1,len(finite_b)+1),[r["CA_B_factor_A2"] for r in finite_b],quantity,"Selected geometry record",axis),field+".png")
+                    if quality:
+                        st.caption("SWISS-MODEL stores local quality estimates (0–1) in the PDB B-factor column. These are dimensionless, not atomic displacement parameters. Confirm the specific score method in the original model report.")
+                    elif field!="CA_B_factor_A2":
+                        st.caption("The B-factor field has unspecified semantics for this input; values are shown as stored, without physical units.")
             else: st.info("No complete phi/psi pairs for the selected chain.")
         except Exception as e: st.error(str(e))
         show_svg(xy_svg([r["index"] for r in selected],[r["asa_A2"] for r in selected],"DSSP solvent-accessible area","DSSP residue index","Å²"),"DSSP_ASA.svg")
-        st.caption("Absolute ASA and coordinate-file B-factors are structural observables, not folding free energies. The original DSSP-linked scatter plot has no reference regions; the separate Top8000 preview above uses empirical grids.")
+        st.caption("Absolute ASA is a coordinate-derived quantity. The interpretation of the coordinate-file B-factor field depends on model provenance. Neither quantity is a folding free energy. The original DSSP-linked scatter plot has no reference regions; the separate Top8000 preview above uses empirical grids.")
