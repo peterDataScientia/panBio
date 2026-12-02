@@ -12,7 +12,7 @@ ROOT=Path(__file__).resolve().parents[1]
 CACHE=Path(os.environ.get("PANBIO_CCTBX_CACHE",str(Path.home()/".cache/panbio/cctbx-2024.10")))
 CACHE.mkdir(parents=True,exist_ok=True)
 
-def initialize():
+def initialize(engine):
     import libtbx.load_env
     import libtbx
     from mmtbx.rotamer import sidechain_angles, rotamer_eval
@@ -40,11 +40,29 @@ def initialize():
         if (candidate/"list"/"mon_lib_list.cif").is_file():
             os.environ.setdefault("MMTBX_CCP4_MONOMER_LIB",str(candidate))
             break
+    if engine in ("clashscore","molprobity") and not os.environ.get("MMTBX_CCP4_MONOMER_LIB") and not os.environ.get("CLIBD_MON"):
+        mon=CACHE/"monomers"
+        mon_pin="0af022bf6f7c401d59c7bf106e6709fc5f57c3d4"
+        with (CACHE/"monomers.lock").open("w") as lock:
+            fcntl.flock(lock,fcntl.LOCK_EX)
+            if not (mon/".git").is_dir():
+                mon.mkdir(parents=True,exist_ok=True)
+                subprocess.run(["git","init",str(mon)],check=True,stdout=sys.stderr)
+            marker=mon/".panbio_reference_pin"
+            if not marker.exists() or marker.read_text()!=mon_pin:
+                subprocess.run(["git","-C",str(mon),"fetch","--depth","1","https://github.com/MonomerLibrary/monomers.git",mon_pin],check=True,stdout=sys.stderr,timeout=420)
+                subprocess.run(["git","-C",str(mon),"checkout","--detach","FETCH_HEAD"],check=True,stdout=sys.stderr)
+                if not (mon/"list"/"mon_lib_list.cif").is_file():
+                    raise RuntimeError("CCP4 monomer library incomplete")
+                marker.write_text(mon_pin)
+        os.environ["MMTBX_CCP4_MONOMER_LIB"]=str(mon)
+        os.environ["CLIBD_MON"]=str(mon)+"/"
+        print("PanBio monomer reference pin:",mon_pin,file=sys.stderr)
     print("PanBio native reference pin:",PIN,file=sys.stderr)
 
 def main():
     engine,pdb=sys.argv[1:]
-    initialize()
+    initialize(engine)
     module={"rotalyze":"rotalyze","clashscore":"clashscore2","molprobity":"molprobity"}[engine]
     os.environ["LIBTBX_DISPATCHER_NAME"]="mmtbx."+module
     sys.argv=["mmtbx."+module,pdb]
