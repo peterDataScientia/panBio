@@ -17,7 +17,7 @@ from panbio.dynamics import analyse_trajectory
 from panbio.figure_style import configure_figures
 from panbio.archive import structure_zip, trajectory_zip, archive_name, annotation_field
 from panbio.comparison import chains as comparison_chains, compare, site_distances, overlay_html, comparison_zip
-from panbio.active_site import analyze_site, site_overlay
+from panbio.active_site import analyze_site, site_overlay, parse_residue_selection
 from panbio.stereochemistry import backbone_records, reference_grid, assess, reference_svg, TABLES, torsion_atoms
 
 st.set_page_config(page_title="PanBio",layout="wide")
@@ -295,7 +295,28 @@ def comparison_page():
     st.dataframe(site,hide_index=True,use_container_width=True)
     st.subheader("Active-site interaction network")
     st.caption("Choose literature-supported reference residues. Geometry is evaluated on mapped residues in every model; no catalytic identity, protonation or hydrogen positions are inferred.")
-    chosen=st.multiselect("Active-site reference residues",options,max_selections=30,key="active_site_residues")
+    selection_mode=st.radio("Active-site selection method",["Paste residue IDs","Select individually"],horizontal=True)
+    selection_valid=True
+    if selection_mode=="Paste residue IDs":
+        text=st.text_area("Paste reference residue IDs",placeholder="106, 198, 201, 269, 339, 413",help="Use comma, semicolon, space or newline separators. For explicit chain IDs use A:106, A:198. Insertion codes are supported, e.g. A:198A.")
+        try:
+            chosen=parse_residue_selection(text,options)
+        except ValueError as e:
+            chosen=[]
+            selection_valid=False
+            st.error(str(e))
+    else:
+        chosen=st.multiselect("Active-site reference residues",options,max_selections=30,key="active_site_residues")
+    if chosen:
+        identities={r["reference_residue"]:r["reference_aa"] for r in result["mapping"] if r["model"]==result["names"][0]}
+        st.write(f"Selected {len(chosen)} unique reference residues:",", ".join(f"{k} ({identities.get(k,'?')})" for k in chosen))
+        common={r["reference_residue"] for r in result["mapping"] if r["model"]==result["names"][0] and r["used_in_fit"]}
+        n_common=sum(k in common for k in chosen)
+        st.caption(f"Common C-alpha coverage: {n_common}/{len(chosen)} selected positions.")
+        if n_common<len(chosen):
+            st.warning("Some selected residues lack a matched C-alpha atom across models. Inspect coverage before interpretation.")
+        if n_common<3:
+            st.warning("Fewer than three common C-alpha positions: local rigid-fit RMSD cannot be calculated.")
     network=None
     if len(chosen)>=2:
         try:
@@ -317,11 +338,15 @@ def comparison_page():
             st.error("Active-site analysis: "+str(e))
     else:
         st.info("Select at least two reference residues for network analysis.")
-    site_key=(ra,aa,rb,ab,tuple(chosen))
+    site_key=(ra,aa,rb,ab,tuple(chosen),selection_valid)
     if st.session_state.get("comparison_site_key")!=site_key:
         st.session_state.pop("comparison_archive",None)
         st.session_state["comparison_site_key"]=site_key
-    full_zip_control("comparison_archive","structure_comparison",lambda settings:comparison_zip(result,site,settings,network=network))
+    if selection_valid and (not chosen or network is not None):
+        full_zip_control("comparison_archive","structure_comparison",lambda settings:comparison_zip(result,site,settings,network=network))
+    else:
+        st.session_state.pop("comparison_archive",None)
+        st.warning("Correct the active-site selection before preparing a full ZIP.")
     st.info("Pocket detection, rotamer validation and clashscore require separately validated engines; they are not calculated in this module.")
 
 def methods_page():
