@@ -131,7 +131,7 @@ v.zoomTo();v.render();}catch(e){document.getElementById('legend').textContent=St
     return re.sub(r"\b(?:NAMES|PDBS)\b|HEIGHT(?=px)",lambda m:values[m.group()],template)
 
 
-def comparison_zip(result,site,settings):
+def comparison_zip(result,site,settings,*,network=None):
     a=Archive({"scope":"Common sequence-mapped C-alpha positions; first model per file; selected chains",
                "reference":result["names"][0],"figure_settings":settings,
                "limitations":["Sequence alignment is global BLOSUM62, not TM-align.",
@@ -140,6 +140,12 @@ def comparison_zip(result,site,settings):
     for key in ("summary","pairs","mapping","deviations"):
         a.table(key+".csv",result[key])
     if site: a.table("site_distances.csv",site)
+    if network is not None:
+        a.manifest["active_site_reference_residues"]=network["selected"]
+        a.manifest["active_site_common_CA"]=network["common_CA"]
+        a.manifest["limitations"].append("Active-site interactions are geometric candidates; no protonation or rotamer probabilities inferred.")
+        for key in ("coverage","torsions","distances","interactions","rmsd"):
+            a.table("active_site/"+key+".csv",network[key])
     import json
     a.put("rigid_transforms.json",json.dumps(result["transforms"],indent=2))
     for j,(name,pdb) in enumerate(zip(result["names"],result["aligned"])):
