@@ -77,10 +77,8 @@ def main():
             from mmtbx.programs.clashscore2 import Program
             sys.argv.extend(["keep_hydrogens=False","do_flips=False","nuclear=False"])
         with contextlib.redirect_stdout(sys.stderr):
-            result=run_program(program_class=Program)
-        if result is None or not hasattr(result,"as_JSON"):
-            raise RuntimeError("Native validation did not return a result object")
-        report=json.loads(result.as_JSON())
+            result=run_program(program_class=Program,json=True, args=sys.argv[1:])
+        report=json.loads(result)
         if not isinstance(report,dict) or not report:
             raise RuntimeError("Native validation returned an empty report")
         print(json.dumps(report,indent=2))
