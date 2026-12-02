@@ -1,0 +1,109 @@
+name: Publish verified CCTBX runtime
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/packed-runtime.yml'
+      - 'panbio/packed_runtime.py'
+permissions:
+  contents: write
+concurrency:
+  group: cctbx-runtime-2025-11-r1
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      TAG: cctbx-runtime-2025.11-r1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check immutable release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: conda-incubator/setup-miniconda@v3
+        if: steps.release.outputs.exists == 'false'
+        with:
+          miniforge-version: latest
+          auto-activate-base: true
+      - name: Build and pack native runtime
+        if: steps.release.outputs.exists == 'false'
+        shell: bash -el {0}
+        run: |
+          set -euo pipefail
+          prefix="$RUNNER_TEMP/cctbx-build"
+          mkdir -p release-assets
+          conda create -y -p "$prefix" -c conda-forge python=3.11 cctbx-base=2025.11
+          pkg="$RUNNER_TEMP/chem_data-2025.11-pyhe0d8492_0.conda"
+          curl -fL --retry 3 https://github.com/cctbx/cctbx_project/releases/download/v2025.11/chem_data-2025.11-pyhe0d8492_0.conda -o "$pkg"
+          echo "b157567eeb89a7228c2aa9f9c6a4e6fa4a04250ff063d733950fa6b0d1b5e8f9  $pkg" | sha256sum -c -
+          conda install -y -p "$prefix" "$pkg"
+          rm "$pkg"
+          conda run -p "$prefix" python -c "import libtbx.load_env; from mmtbx.command_line import rebuild_rotarama_cache; rebuild_rotarama_cache.run()"
+          conda run -n base python -m pip install conda-pack==0.8.1
+          conda run -n base conda-pack -p "$prefix" -o "$RUNNER_TEMP/runtime.tar.gz" --compress-level 3
+          du -sb "$prefix" | cut -f1 > "$RUNNER_TEMP/runtime-size"
+          # Remove the original environment so the relocation test cannot use it.
+          conda env remove -y -p "$prefix"
+          conda clean -afy
+          split -b 512M -d -a 3 "$RUNNER_TEMP/runtime.tar.gz" release-assets/runtime.part-
+          rm "$RUNNER_TEMP/runtime.tar.gz"
+          python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          assets=Path("release-assets")
+          parts=[]
+          for p in sorted(assets.glob("runtime.part-*")):
+              with p.open("rb") as f:
+                  digest=hashlib.file_digest(f,"sha256").hexdigest()
+              parts.append(dict(name=p.name,bytes=p.stat().st_size,sha256=digest))
+          manifest=dict(tag=os.environ["TAG"],platform="linux-x86_64",unpacked_bytes=int((Path(os.environ["RUNNER_TEMP"])/"runtime-size").read_text()),parts=parts,source_commit=os.environ["GITHUB_SHA"])
+          (assets/"runtime-manifest.json").write_text(json.dumps(manifest,indent=2))
+          print(json.dumps(manifest,indent=2))
+          PY
+      - uses: actions/setup-python@v5
+        if: steps.release.outputs.exists == 'false'
+        with:
+          python-version: '3.12'
+      - name: Verify relocated runtime through production loader
+        if: steps.release.outputs.exists == 'false'
+        shell: bash
+        env:
+          PANBIO_RUNTIME_CACHE: ${{ runner.temp }}/relocated-panbio
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements.txt
+          python -c "from panbio.packed_runtime import install; print(install(print,local_assets='release-assets'))"
+          mkdir -p native-results
+          curl -fL --retry 3 https://files.rcsb.org/download/1UBQ.pdb -o native-results/1UBQ.pdb
+          python -m validation.native_molprobity native-results/1UBQ.pdb native-results
+          python - <<'PY'
+          import json,math
+          from pathlib import Path
+          r=Path("native-results")
+          rot=json.loads((r/"rotalyze.json").read_text())["summary_results"][""]
+          clash=json.loads((r/"clashscore.json").read_text())["summary_results"][""]
+          assert tuple(rot[k] for k in ("num_favored","num_allowed","num_outliers","num_residues"))==(55,7,6,68)
+          assert clash["num_clashes"]==12 and math.isclose(clash["clashscore"],9.74025974025974,abs_tol=1e-8)
+          print("Relocated runtime matches complete CCTBX 2025.11 benchmark.")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.release.outputs.exists == 'false'
+        with:
+          name: packed-runtime-native-benchmark
+          path: native-results/
+          if-no-files-found: warn
+      - name: Publish immutable runtime release
+        if: steps.release.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" release-assets/* --target "$GITHUB_SHA" --title "CCTBX 2025.11 verified Linux runtime" --notes "Relocatable scientific runtime. Includes official CCTBX reference data and package license files. Native 1UBQ rotalyze and Clashscore2 benchmark must match the verified reference results before publication. No user structures included."
