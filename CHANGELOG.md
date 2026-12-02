@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.3 — All-atom publication graphics
+Add Figentra-styled 600 dpi PNG figures from native CCTBX reports: Ramachandran scatter, rotamer score distribution, clash-overlap rank plot, Cβ deviation profile, and six whole-model comparison plots. Export native metric summary, plotted CSV data, figure captions and a publication ZIP. Missing or inconsistent reports are flagged instead of fabricated. Native engine settings and the existing raw-report archive are unchanged. Native Ramachandran scatter does not imply reference-density contours.
+
 ## 0.4.2 — Batch native validation
 Validate 1–20 independent single-model PDB files sequentially (60 MiB total input), isolate model failures, show batch progress, and export per-model reports plus a combined ZIP with execution-status CSV. Preserve native CCTBX runtime and engine settings.
 
