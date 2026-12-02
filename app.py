@@ -18,6 +18,7 @@ from panbio.figure_style import configure_figures
 from panbio.archive import structure_zip, trajectory_zip, archive_name, annotation_field
 from panbio.comparison import chains as comparison_chains, compare, site_distances, overlay_html, comparison_zip
 from panbio.active_site import analyze_site, site_overlay, parse_residue_selection
+from panbio import pockets
 from panbio.stereochemistry import backbone_records, reference_grid, assess, reference_svg, TABLES, torsion_atoms
 
 st.set_page_config(page_title="PanBio",layout="wide")
@@ -65,9 +66,9 @@ def installed_dssp():
 
 with st.sidebar:
     st.header("Analysis workspace")
-    page=st.radio("Module",["Structure explorer","Secondary structure","Beta-sheet topology","Loops & beta turns","Interactions","Structural geometry","Multi-structure comparison","MD trajectories","Methods & learning"])
+    page=st.radio("Module",["Structure explorer","Secondary structure","Beta-sheet topology","Loops & beta turns","Interactions","Structural geometry","Multi-structure comparison","Binding pocket detection","MD trajectories","Methods & learning"])
     st.divider()
-    if page not in ("Multi-structure comparison","MD trajectories","Methods & learning"):
+    if page not in ("Multi-structure comparison","Binding pocket detection","MD trajectories","Methods & learning"):
         st.header("Structure input")
         source=st.radio("Source",["RCSB PDB ID","Upload PDB"])
         pid=st.text_input("PDB ID","1HCK") if source=="RCSB PDB ID" else ""
@@ -349,6 +350,97 @@ def comparison_page():
         st.warning("Correct the active-site selection before preparing a full ZIP.")
     st.info("Pocket detection, rotamer validation and clashscore require separately validated engines; they are not calculated in this module.")
 
+def pocket_page():
+    st.header("Binding pocket detection")
+    st.caption("ProteinsPlus DoGSite3 — remote geometric cavity prediction and druggability descriptors.")
+    st.markdown("[API documentation](https://proteins.plus/help/dogsite3_rest) · [Service privacy policy](https://proteins.plus/)")
+    source=st.radio("Pocket input",["Public PDB ID","Custom PDB file"],horizontal=True)
+    upload=None
+    if source=="Public PDB ID":
+        pid=st.text_input("Public PDB identifier","1HCK",key="pocket_pid").strip().lower()
+        allowed=bool(re.fullmatch(r"[0-9][a-z0-9]{3}",pid))
+    else:
+        upload=st.file_uploader("Protein coordinate file",type=["pdb","ent"],key="pocket_input")
+        st.warning("Custom structures are transmitted to the external ProteinsPlus server. Do not submit confidential or unpublished structures without authorization.")
+        consent=st.checkbox("I authorize sending this structure to ProteinsPlus")
+        allowed=upload is not None and consent
+        pid=""
+    chain=st.text_input("Chain ID (blank for all chains)",key="pocket_chain").strip()
+    sub=st.checkbox("Include subpockets",value=False,key="pocket_sub")
+    if st.button("Submit pocket prediction",disabled=not allowed,type="primary"):
+        for k in ("pocket_job","pocket_upload","pocket_result","pocket_zip","pocket_selected"):
+            st.session_state.pop(k,None)
+        try:
+            name=upload.name if upload is not None else pid
+            if upload is not None:
+                code,obj=pockets.upload_pdb(upload.getvalue())
+                if code==202:
+                    st.session_state["pocket_upload"]=(name,obj,chain,sub)
+                else:
+                    job,_=pockets.submit(pockets.upload_id(obj),chain,sub)
+                    st.session_state["pocket_job"]=(name,job)
+            else:
+                job,_=pockets.submit(pid,chain,sub)
+                st.session_state["pocket_job"]=(name,job)
+        except Exception as e:st.error(str(e))
+    if "pocket_upload" in st.session_state:
+        name,obj,c,sp=st.session_state["pocket_upload"]
+        st.info("Custom structure registration is pending.")
+        if st.button("Check upload status"):
+            try:
+                location=obj.get("location")
+                if not location:
+                    raise ValueError("No upload-status URL returned; inspect response before submitting again.")
+                code,response=pockets.request_json("GET",location)
+                if code==200:
+                    identifier=pockets.upload_id(response if any(k in response for k in ("id","pdbCode","pdb_id")) else obj)
+                    job,_=pockets.submit(identifier,c,sp)
+                    st.session_state["pocket_job"]=(name,job)
+                    st.session_state.pop("pocket_upload",None)
+                else:
+                    st.info("Registration still processing.")
+            except Exception as e:st.error(str(e))
+        with st.expander("Upload API response"):st.json(obj)
+    if "pocket_job" not in st.session_state:return
+    name,job=st.session_state["pocket_job"]
+    st.write("Submitted structure:",name)
+    st.code(job)
+    if st.button("Check pocket prediction status"):
+        try:
+            code,meta=pockets.status(job)
+            if code==202:st.info("Prediction still processing on ProteinsPlus.")
+            else:
+                table=pockets.fetch_file(meta["result_table"])
+                st.session_state["pocket_result"]=(meta,table)
+                st.session_state.pop("pocket_zip",None)
+        except Exception as e:st.error(str(e))
+    if "pocket_result" not in st.session_state:return
+    meta,table=st.session_state["pocket_result"]
+    st.success("Pocket prediction results retrieved.")
+    try:
+        df=pockets.pocket_table(table)
+        st.dataframe(df,use_container_width=True,hide_index=True)
+        st.download_button("Download pocket descriptors CSV",df.to_csv(index=False),"pocket_descriptors.csv","text/csv")
+    except Exception as e:st.warning(str(e))
+    st.download_button("Download original descriptor table",table,"descriptors.tsv","text/plain")
+    urls=meta.get("residues") or []
+    if urls:
+        selected=st.selectbox("Pocket residue file",urls,format_func=lambda u:u.rsplit("/",1)[-1])
+        if st.button("Inspect pocket residues"):
+            try:
+                raw=pockets.fetch_file(selected)
+                st.session_state["pocket_selected"]=(selected,raw)
+            except Exception as e:st.error(str(e))
+        current=st.session_state.get("pocket_selected")
+        if current and current[0]==selected:
+            st.write("Predicted pocket residue IDs:",", ".join(pockets.residue_ids(current[1])))
+            st.download_button("Download pocket residues PDB",current[1],"pocket_residues.pdb","chemical/x-pdb")
+            try:
+                components.html(viewer_html(current[1],[],height=height,mode="Sticks"),height=height+70)
+            except Exception as e:st.warning(str(e))
+    full_zip_control("pocket_zip",name+"_DoGSite3",lambda settings:pockets.pocket_archive(name,job,meta,table))
+    st.caption("Predicted cavities are not confirmed catalytic sites. Drug scores are model predictions, not measured binding affinities.")
+
 def methods_page():
     st.header("Methods & learning")
     st.markdown("""
@@ -368,7 +460,9 @@ def methods_page():
     st.table([{"Code":code,"Assignment":SS[code],"Interpretation":EXPLANATIONS[code]} for code in SS])
     st.markdown("[Kabsch & Sander, 1983](https://doi.org/10.1002/bip.360221211) · [DSSP](https://github.com/PDB-REDO/dssp) · [Beta-turn classification](https://pmc.ncbi.nlm.nih.gov/articles/PMC3357447/) · [MDTraj analysis reference](https://mdtraj.readthedocs.io/en/stable/analysis.html) · [3Dmol.js](https://3dmol.org/)")
 
-if page=="Multi-structure comparison":
+if page=="Binding pocket detection":
+    pocket_page()
+elif page=="Multi-structure comparison":
     comparison_page()
 elif page=="MD trajectories":
     md_page()
