@@ -1,5 +1,4 @@
 """Install a benchmarked Linux CCTBX runtime without solving dependencies."""
-import fcntl
 import hashlib
 import json
 import os
@@ -22,6 +21,7 @@ def runtime_bin():
 def install(progress=lambda message: None, *, local_assets=None):
     if platform.system()!="Linux" or platform.machine() not in ("x86_64","AMD64"):
         raise RuntimeError("Packed runtime requires Linux x86_64")
+    import fcntl
     ROOT.mkdir(parents=True,exist_ok=True)
     with (ROOT/"install.lock").open("w") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
@@ -83,7 +83,7 @@ def install(progress=lambda message: None, *, local_assets=None):
             env.pop("PYTHONPATH",None)
             env.pop("PYTHONHOME",None)
             subprocess.run([str(dest/"bin"/"python"),str(dest/"bin"/"conda-unpack")],check=True,env=env,timeout=600)
-            subprocess.run([str(dest/"bin"/"python"),"-c","import libtbx.load_env; from mmtbx.rotamer.rotamer_eval import RotamerEval; RotamerEval()"],check=True,env=env,timeout=300)
+            subprocess.run([str(dest/"bin"/"python"),"-c","import libtbx.load_env; from mmtbx.command_line import rebuild_rotarama_cache; rebuild_rotarama_cache.run(); from mmtbx.rotamer.rotamer_eval import RotamerEval; RotamerEval()"],check=True,env=env,timeout=300)
             for name in ("mmtbx.rotalyze","mmtbx.clashscore2","mmtbx.ramalyze","mmtbx.cbetadev"):
                 if not (dest/"bin"/name).is_file():
                     raise RuntimeError("Missing native dispatcher: "+name)
