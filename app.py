@@ -18,7 +18,7 @@ from panbio.figure_style import configure_figures
 from panbio.archive import structure_zip, trajectory_zip, archive_name, annotation_field
 from panbio.comparison import chains as comparison_chains, compare, site_distances, overlay_html, comparison_zip
 from panbio.active_site import analyze_site, site_overlay, parse_residue_selection
-from panbio import pockets
+from panbio import pockets, molprobity
 from panbio.stereochemistry import backbone_records, reference_grid, assess, reference_svg, TABLES, torsion_atoms
 
 st.set_page_config(page_title="PanBio",layout="wide")
@@ -66,9 +66,9 @@ def installed_dssp():
 
 with st.sidebar:
     st.header("Analysis workspace")
-    page=st.radio("Module",["Structure explorer","Secondary structure","Beta-sheet topology","Loops & beta turns","Interactions","Structural geometry","Multi-structure comparison","Binding pocket detection","MD trajectories","Methods & learning"])
+    page=st.radio("Module",["Structure explorer","Secondary structure","Beta-sheet topology","Loops & beta turns","Interactions","Structural geometry","Multi-structure comparison","Binding pocket detection","All-atom validation","MD trajectories","Methods & learning"])
     st.divider()
-    if page not in ("Multi-structure comparison","Binding pocket detection","MD trajectories","Methods & learning"):
+    if page not in ("Multi-structure comparison","Binding pocket detection","All-atom validation","MD trajectories","Methods & learning"):
         st.header("Structure input")
         source=st.radio("Source",["RCSB PDB ID","Upload PDB"])
         pid=st.text_input("PDB ID","1HCK") if source=="RCSB PDB ID" else ""
@@ -493,6 +493,45 @@ def pocket_page():
         st.info("Complete functional ranking before preparing a ZIP, or clear the residue inputs to export descriptors only.")
     st.caption("Predicted cavities are not confirmed catalytic sites. Drug scores are model predictions, not measured binding affinities.")
 
+def molprobity_page():
+    st.header("All-atom structural validation")
+    st.caption("Native CCTBX/MolProbity reports; no approximate clashscore or rotamer classifications.")
+    paths=molprobity.availability()
+    st.dataframe([{"Engine":k,"Availability":"Installed" if v else "Unavailable"} for k,v in paths.items()],hide_index=True)
+    if not all(paths.values()):
+        st.warning("Some native CCTBX dispatchers are unavailable. Use the CCTBX-enabled deployment; installing Python bindings alone is not sufficient.")
+    uploads=st.file_uploader("Single-model PDB structures",type=["pdb","ent"],accept_multiple_files=True,key="mp_upload")
+    selected=st.multiselect("Validation engines",list(paths),default=[k for k in ("rotalyze","clashscore","ramalyze","cbetadev") if paths[k]],key="mp_engines")
+    import hashlib
+    signature=(tuple((u.name,hashlib.sha256(u.getvalue()).hexdigest()) for u in uploads),tuple(selected))
+    saved=st.session_state.get("mp_results")
+    if saved and saved[0]!=signature:
+        st.session_state.pop("mp_results",None)
+        saved=None
+    if st.button("Run native structural validation",disabled=not(uploads and selected and any(paths[k] for k in selected) and len(uploads)<=3)):
+        st.session_state.pop("mp_results",None)
+        saved=None
+        try:
+            with st.spinner("Running native validation engines"):
+                results=[(u.name,u.getvalue(),molprobity.validate(u.getvalue(),selected)) for u in uploads]
+            saved=(signature,results)
+            st.session_state["mp_results"]=saved
+        except Exception as e:
+            st.error(str(e))
+    if not saved:return
+    summary=[]
+    for idx,(name,data,results) in enumerate(saved[1]):
+        st.subheader(name)
+        for key,r in results.items():
+            summary.append({"Structure":name,"Engine":key,"Execution status":r["status"]})
+            with st.expander(key+" — "+r["status"]):
+                st.code(r["stdout"] or "No native output",language="text")
+                if r["stderr"]:st.code(r["stderr"],language="text")
+                st.download_button("Download native report",r["stdout"],key+".txt","text/plain",key=f"mp_report_{idx}_{key}")
+        st.download_button("Download validation ZIP",molprobity.validation_zip(name,data,results),archive_name(name+"_MolProbity"),"application/zip",key=f"mp_zip_{idx}")
+    st.dataframe(summary,hide_index=True)
+    st.caption("Execution completed means a native report was returned, not that the structure passed quality thresholds. Review native hydrogen handling, warnings and model coverage.")
+
 def methods_page():
     st.header("Methods & learning")
     st.markdown("""
@@ -512,7 +551,9 @@ def methods_page():
     st.table([{"Code":code,"Assignment":SS[code],"Interpretation":EXPLANATIONS[code]} for code in SS])
     st.markdown("[Kabsch & Sander, 1983](https://doi.org/10.1002/bip.360221211) · [DSSP](https://github.com/PDB-REDO/dssp) · [Beta-turn classification](https://pmc.ncbi.nlm.nih.gov/articles/PMC3357447/) · [MDTraj analysis reference](https://mdtraj.readthedocs.io/en/stable/analysis.html) · [3Dmol.js](https://3dmol.org/)")
 
-if page=="Binding pocket detection":
+if page=="All-atom validation":
+    molprobity_page()
+elif page=="Binding pocket detection":
     pocket_page()
 elif page=="Multi-structure comparison":
     comparison_page()
