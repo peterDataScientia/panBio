@@ -508,7 +508,7 @@ def molprobity_page():
                 st.rerun()
             except Exception as exc:
                 st.error(f"Native runtime installation unavailable: {exc}")
-    st.dataframe([{"Engine":k,"Availability":"Installed" if v else "Unavailable"} for k,v in paths.items()],hide_index=True)
+    st.dataframe([{"Engine":k,"Availability":("Ready (derived score)" if k=="molprobity_score" else "Installed") if v else "Unavailable"} for k,v in paths.items()],hide_index=True)
     if not all(paths.values()):
         st.warning("Some native CCTBX dispatchers are unavailable. Use the CCTBX-enabled deployment; installing Python bindings alone is not sufficient.")
     uploads=st.file_uploader("Upload PDB structures (1–20 files)",type=["pdb","ent"],accept_multiple_files=True,key="mp_upload")
@@ -517,7 +517,8 @@ def molprobity_page():
     st.caption(f"{len(uploads)} selected · {total_bytes/1024**2:.2f} MiB · sequential processing · one coordinate model per file")
     if uploads and not batch_ok:
         st.error("Maximum 20 structures and 60 MiB combined input per batch.")
-    selected=st.multiselect("Validation engines",list(paths),default=[k for k in ("rotalyze","clashscore","ramalyze","cbetadev") if paths[k]],key="mp_engines")
+    selected=st.multiselect("Validation engines",list(paths),default=[k for k in ("rotalyze","clashscore","ramalyze","cbetadev","molprobity_score") if paths[k]],format_func=lambda k:"MolProbity composite score (Clashscore2)" if k=="molprobity_score" else k,key="mp_engines_v2")
+    st.caption("MolProbity composite score uses the published CCTBX formula and native Ramalyze, Rotalyze and Clashscore2 results; it is not the full legacy MolProbity command. Required components run automatically.")
     import hashlib
     signature=(tuple((u.name,hashlib.sha256(u.getvalue()).hexdigest()) for u in uploads),tuple(selected))
     saved=st.session_state.get("mp_results")
