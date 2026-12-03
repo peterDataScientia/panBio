@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.4 — Native-component MolProbity composite score
+Replace the unavailable legacy full MolProbity command with a clearly labeled composite score, using the CCTBX 2025.11 published formula and native Ramalyze, Rotalyze and Clashscore2 results. Automatically execute any required components once. Report missing components rather than fabricate a score. Retain Cβ validation, publication figures and the existing runtime release. This score is not full MolProbity validation or measured crystallographic resolution.
+
 ## 0.4.3 — All-atom publication graphics
 Add Figentra-styled 600 dpi PNG figures from native CCTBX reports: Ramachandran scatter, rotamer score distribution, clash-overlap rank plot, Cβ deviation profile, and six whole-model comparison plots. Export native metric summary, plotted CSV data, figure captions and a publication ZIP. Missing or inconsistent reports are flagged instead of fabricated. Native engine settings and the existing raw-report archive are unchanged. Native Ramachandran scatter does not imply reference-density contours.
 
