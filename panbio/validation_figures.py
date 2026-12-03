@@ -107,7 +107,7 @@ def metrics(batch):
     for i,(name,_,results) in enumerate(batch,1):
         row=dict(model=f"M{i:02d}",structure=name,rama_n=None,rama_favored_pct=None,rama_allowed_pct=None,
                  rama_outlier_pct=None,rotamer_n=None,rotamer_favored_pct=None,rotamer_allowed_pct=None,
-                 rotamer_outlier_pct=None,clashscore=None,serious_clashes=None,cbeta_outliers=None,issues="")
+                 rotamer_outlier_pct=None,clashscore=None,serious_clashes=None,cbeta_outliers=None,molprobity_score=None,issues="")
         issues=[]
         def classes(prefix,counts):
             n=sum(counts)
@@ -130,6 +130,10 @@ def metrics(batch):
                     _,row["cbeta_outliers"]=cbeta_rows(results)
             except (ValueError,KeyError,TypeError) as exc:
                 issues.append(key+": "+str(exc))
+        if results.get("molprobity_score",{}).get("status")=="Completed":
+            from .molprobity import composite_score
+            try: row["molprobity_score"]=composite_score(results)["molprobity_score"]
+            except (ValueError,KeyError,TypeError) as exc: issues.append("molprobity_score: "+str(exc))
         row["issues"]="; ".join(issues)
         rows.append(row)
     return rows
