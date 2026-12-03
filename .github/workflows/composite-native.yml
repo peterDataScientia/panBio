@@ -1,0 +1,48 @@
+name: Native composite score benchmark
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/composite-native.yml'
+      - 'panbio/molprobity.py'
+      - 'tests/test_composite_score.py'
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify score with existing release
+        env:
+          PANBIO_RUNTIME_CACHE: ${{ runner.temp }}/panbio-runtime
+        run: |
+          python -m pip install -r requirements.txt
+          curl -fL --retry 3 https://files.rcsb.org/download/1UBQ.pdb -o /tmp/1UBQ.pdb
+          python - <<'PY'
+          import json, math, subprocess
+          from pathlib import Path
+          from panbio.packed_runtime import install
+          from panbio.molprobity import validate, validation_zip
+          runtime=Path(install(print))
+          data=Path('/tmp/1UBQ.pdb').read_bytes()
+          results=validate(data,['molprobity_score','cbetadev'],timeout=900)
+          Path('composite-native.zip').write_bytes(validation_zip('1UBQ.pdb',data,results))
+          for k,r in results.items():
+              assert r['status']=='Completed',(k,r['stderr'])
+          r=json.loads(results['molprobity_score']['stdout'])
+          args=[str(r[k]) for k in ('clashscore','rotamer_outlier_pct','ramachandran_favored_pct')]
+          output=subprocess.check_output([str(runtime/'python'),'-c','import sys; from mmtbx.validation.utils import molprobity_score; print(molprobity_score(*map(float,sys.argv[1:])))',*args],text=True)
+          assert math.isclose(float(output.strip().splitlines()[-1]),r['molprobity_score'],rel_tol=1e-12)
+          assert math.isclose(r['clashscore'],9.74025974025974,abs_tol=1e-8)
+          print('Native CCTBX formula agreement:',r)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-composite-score-evidence
+          path: composite-native.zip
+          if-no-files-found: warn
