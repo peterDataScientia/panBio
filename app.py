@@ -350,8 +350,65 @@ def comparison_page():
         st.warning("Correct the active-site selection before preparing a full ZIP.")
     st.info("Pocket detection, rotamer validation and clashscore require separately validated engines; they are not calculated in this module.")
 
+def castpfold_page():
+    from panbio import castpfold
+    st.caption("CASTpFold — remote geometric cavity prediction.")
+    st.markdown("[CASTpFold server](https://cfold.bme.uic.edu/castpfold/)")
+    upload=st.file_uploader("Protein coordinate file",type=["pdb","ent"],key="castp_input")
+    radius=st.number_input("Probe radius (Å)",min_value=0.5,max_value=3.0,value=1.4,step=0.1)
+    st.warning("The structure will be transmitted to the external CASTpFold server. Submit only authorized structures.")
+    consent=st.checkbox("I authorize sending this structure to CASTpFold")
+    import hashlib
+    key=(hashlib.sha256(upload.getvalue()).hexdigest(),radius) if upload else None
+    previous=st.session_state.get("castp_result")
+    if previous and previous[0]!=key:
+        st.session_state.pop("castp_result",None)
+    if st.button("Submit CASTpFold prediction",disabled=not(upload and consent),type="primary"):
+        st.session_state.pop("castp_result",None)
+        try:
+            with st.spinner("Submitting and retrieving CASTpFold results…"):
+                result=castpfold.predict(upload.getvalue(),radius)
+            st.session_state["castp_result"]=(key,result)
+        except Exception as e:
+            st.error(str(e))
+    saved=st.session_state.get("castp_result")
+    if not saved or saved[0]!=key:return
+    table,groups,archive=saved[1]
+    st.success(f"Retrieved {len(table)} pocket geometry records")
+    st.dataframe(table,hide_index=True,use_container_width=True)
+    st.download_button("Download geometry CSV",table.to_csv(index=False),"castpfold_geometry.csv","text/csv")
+    pid=st.selectbox("Inspect pocket",sorted(groups),format_func=lambda p:f"Pocket {p}")
+    group=groups[pid]
+    st.write("Pocket-lining residue IDs:",", ".join(sorted(group["residues"])))
+    raw=("\n".join(group["atoms"])+"\nEND\n").encode("ascii")
+    st.download_button("Download pocket atoms PDB",raw,f"castpfold_pocket_{pid}.pdb","chemical/x-pdb")
+    try:
+        components.html(viewer_html(raw,[],height=height,mode="Sticks"),height=height+70)
+    except Exception as e:st.warning(str(e))
+    target=st.text_area("Functional residue IDs",placeholder="A:198, A:413",key="castp_targets")
+    essential=st.text_input("Essential residue IDs",placeholder="A:198, A:413",key="castp_essential")
+    if target.strip():
+        try:
+            rank=castpfold.rank_pockets(groups,pockets.parse_targets(target),pockets.parse_targets(essential) if essential.strip() else [])
+            st.dataframe(rank,hide_index=True,use_container_width=True)
+            st.download_button("Download functional ranking",rank.to_csv(index=False),"castpfold_ranking.csv","text/csv")
+        except ValueError as e:st.error(str(e))
+    st.caption("Grid bounds use pocket-lining atoms; inspect and validate before docking.")
+    padding=st.number_input("Grid padding (Å)",min_value=0.0,max_value=20.0,value=5.0)
+    import pandas as pd
+    box=castpfold.grid(group,padding)
+    grid=pd.DataFrame([dict(receptor=upload.name.rsplit(".",1)[0]+".pdbqt",**box)])
+    st.dataframe(grid,hide_index=True)
+    st.download_button("Download docking grid",grid.to_csv(index=False),"castpfold_grid.csv","text/csv")
+    st.download_button("Download original CASTpFold ZIP",archive,"castpfold_results.zip","application/zip")
+
+
 def pocket_page():
     st.header("Binding pocket detection")
+    engine=st.radio("Prediction engine",["DoGSite3","CASTpFold"],horizontal=True)
+    if engine=="CASTpFold":
+        castpfold_page()
+        return
     st.caption("ProteinsPlus DoGSite3 — remote geometric cavity prediction and druggability descriptors.")
     st.markdown("[API documentation](https://proteins.plus/help/dogsite3_rest) · [Service privacy policy](https://proteins.plus/)")
     source=st.radio("Pocket input",["Public PDB ID","Custom PDB file"],horizontal=True)

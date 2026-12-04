@@ -5,3 +5,4 @@ numpy>=1.26,<3
 mdtraj>=1.10.3,<2
 
 figentra @ git+https://github.com/peterDataScientia/figentra.git@274a40724353841867de6cc469d19975d225e0ab
+castpfoldpy
