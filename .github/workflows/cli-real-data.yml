@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - '.github/workflows/cli-real-data.yml'
+      - 'panbio/cli.py'
 jobs:
   integration:
     runs-on: ubuntu-latest
@@ -44,6 +45,22 @@ jobs:
           assert max(abs(x['RMSD_nm']) for x in m['frames']) < 0.005
           assert max(x['Rg_nm'] for x in m['frames']) - min(x['Rg_nm'] for x in m['frames']) < 0.005
           print('Integration checks PASS')
+          PY
+      - name: GUI archive parity smoke test
+        run: |
+          panbio structure results/1UBQ.pdb -o results/structure.zip
+          panbio trajectory results/topology.pdb results/controlled.xtc -o results/trajectory.zip --no-secondary
+          python - <<'PY'
+          from zipfile import ZipFile
+          import json
+          for name, required in [('structure', ['secondary/residues.csv','secondary/topology.svg','geometry/ramachandran.png']), ('trajectory', ['trajectory_frames.csv','trajectory_rmsf.csv','RMSD_nm.png','RMSF_nm.png','Rg_nm.png'])]:
+              with ZipFile('results/'+name+'.zip') as z:
+                  assert z.testzip() is None
+                  assert set(required) <= set(z.namelist())
+                  m = json.loads(z.read('manifest.json'))
+                  assert m['figure_settings']['format'] == 'png'
+                  assert not any(v.startswith('Incomplete:') for v in m['sections'].values())
+                  print(name, len(z.namelist()), 'files PASS')
           PY
       - uses: actions/upload-artifact@v4
         if: always()
