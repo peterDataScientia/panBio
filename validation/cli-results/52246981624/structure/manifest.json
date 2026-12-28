@@ -1,0 +1,143 @@
+{
+  "source": "1UBQ.pdb",
+  "scope": "All chains; first coordinate model",
+  "dssp_engine": "mkdssp version 4.5.7",
+  "figure_settings": {
+    "width_mm": 130,
+    "height_mm": 100,
+    "font_scale": 1.0,
+    "color": "#184E77",
+    "format": "png",
+    "dpi": 600
+  },
+  "reference_grid_commit": "7b0c33dd2885380f44c49ede639d84d5e87abad9",
+  "limitations": [
+    "Top8000 agreement with CCTBX not independently established.",
+    "Contact and beta-turn results are geometric candidates.",
+    "Unavailable sections are recorded in this manifest."
+  ],
+  "panbio_version": "0.4.4",
+  "files": [
+    {
+      "path": "input/original.pdb",
+      "bytes": 78570
+    },
+    {
+      "path": "secondary/structure.dssp",
+      "bytes": 14035
+    },
+    {
+      "path": "secondary/residues.csv",
+      "bytes": 3021
+    },
+    {
+      "path": "secondary/elements.csv",
+      "bytes": 1728
+    },
+    {
+      "path": "secondary/composition.csv",
+      "bytes": 203
+    },
+    {
+      "path": "sheets/beta_pairs.csv",
+      "bytes": 483
+    },
+    {
+      "path": "sheets/strand_relationships.csv",
+      "bytes": 172
+    },
+    {
+      "path": "interactions/backbone_hbonds.csv",
+      "bytes": 840
+    },
+    {
+      "path": "loops/nonhelical_elements.csv",
+      "bytes": 1041
+    },
+    {
+      "path": "secondary/topology.svg",
+      "bytes": 12158
+    },
+    {
+      "path": "secondary/sequence.svg",
+      "bytes": 22534
+    },
+    {
+      "path": "sheets/strand_relationships.svg",
+      "bytes": 1790
+    },
+    {
+      "path": "sheets/beta_pairs.svg",
+      "bytes": 4538
+    },
+    {
+      "path": "interactions/contacts.csv",
+      "bytes": 6213
+    },
+    {
+      "path": "loops/beta_turn_candidates.csv",
+      "bytes": 512
+    },
+    {
+      "path": "geometry/backbone_geometry.csv",
+      "bytes": 3537
+    },
+    {
+      "path": "geometry/ramachandran.png",
+      "bytes": 137735
+    },
+    {
+      "path": "geometry/CA_B_factor_A2.png",
+      "bytes": 244158
+    },
+    {
+      "path": "geometry/DSSP_ASA.png",
+      "bytes": 366121
+    },
+    {
+      "path": "geometry/complete_backbone_torsions.csv",
+      "bytes": 7065
+    },
+    {
+      "path": "validation/top8000_assessment.csv",
+      "bytes": 9136
+    },
+    {
+      "path": "validation/top8000_summary.csv",
+      "bytes": 93
+    },
+    {
+      "path": "validation/ramachandran_General.png",
+      "bytes": 153892
+    },
+    {
+      "path": "validation/ramachandran_Gly.png",
+      "bytes": 127415
+    },
+    {
+      "path": "validation/ramachandran_Ile_Val.png",
+      "bytes": 128610
+    },
+    {
+      "path": "validation/ramachandran_Pre-Pro.png",
+      "bytes": 122540
+    },
+    {
+      "path": "validation/ramachandran_Trans-Pro.png",
+      "bytes": 122666
+    },
+    {
+      "path": "validation/ramachandran_Cis-Pro.png",
+      "bytes": 114098
+    }
+  ],
+  "sections": {
+    "Topology diagrams": "Completed",
+    "Geometric contacts": "Completed",
+    "DSSP-linked geometry and turns": "Completed",
+    "DSSP ASA": "Completed",
+    "Backbone torsions": "Completed",
+    "validation/top8000_outliers.csv": "No records",
+    "Top8000 assessment": "Completed"
+  }
+}

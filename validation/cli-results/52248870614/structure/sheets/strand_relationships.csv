@@ -1,0 +1,6 @@
+element_a,element_b,orientation,bridge_pairs
+A:B1,A:B2,antiparallel,1
+A:E1,A:E2,antiparallel,5
+A:E1,A:E5,parallel,4
+A:E3,A:E4,antiparallel,2
+A:E3,A:E5,antiparallel,4

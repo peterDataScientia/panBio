@@ -1,0 +1,21 @@
+element,chain,code,assignment,start,end,length,orientation,asa_A2,indices
+A:-1,A,-,Unassigned / coil,1,1,1,,53,[1]
+A:T1,A,T,DSSP hydrogen-bonded turn,8,9,2,,259,"[8, 9]"
+A:S1,A,S,Bend,10,10,1,,67,[10]
+A:-2,A,-,Unassigned / coil,11,11,1,,96,[11]
+A:-3,A,-,Unassigned / coil,17,18,2,,112,"[17, 18]"
+A:T2,A,T,DSSP hydrogen-bonded turn,19,20,2,,133,"[19, 20]"
+A:S2,A,S,Bend,21,21,1,,37,[21]
+A:-4,A,-,Unassigned / coil,35,37,3,,127,"[35, 36, 37]"
+A:T3,A,T,DSSP hydrogen-bonded turn,46,47,2,,145,"[46, 47]"
+A:P1,A,P,PPII helix,50,51,2,,132,"[50, 51]"
+A:T4,A,T,DSSP hydrogen-bonded turn,52,53,2,,112,"[52, 53]"
+A:S3,A,S,Bend,54,54,1,,125,[54]
+A:T5,A,T,DSSP hydrogen-bonded turn,56,56,1,,0,[56]
+A:T6,A,T,DSSP hydrogen-bonded turn,60,60,1,,122,[60]
+A:P2,A,P,PPII helix,61,62,2,,130,"[61, 62]"
+A:T7,A,T,DSSP hydrogen-bonded turn,63,64,2,,238,"[63, 64]"
+A:-5,A,-,Unassigned / coil,65,65,1,,21,[65]
+A:-6,A,-,Unassigned / coil,72,73,2,,231,"[72, 73]"
+A:S4,A,S,Bend,74,74,1,,209,[74]
+A:-7,A,-,Unassigned / coil,75,76,2,,230,"[75, 76]"

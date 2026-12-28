@@ -1,0 +1,45 @@
+{
+  "source": "controlled.xtc",
+  "topology": "topology.pdb",
+  "scope": "Computed sampled-frame MD results; raw inputs excluded",
+  "figure_settings": {
+    "width_mm": 130,
+    "height_mm": 100,
+    "font_scale": 1.0,
+    "color": "#184E77",
+    "format": "png",
+    "dpi": 600
+  },
+  "stride": 1,
+  "sampled_frames": 3,
+  "cap_reached": false,
+  "limitations": [
+    "RMSD is relative to first sampled frame; no convergence inferred."
+  ],
+  "panbio_version": "0.4.4",
+  "files": [
+    {
+      "path": "trajectory_frames.csv",
+      "bytes": 162
+    },
+    {
+      "path": "trajectory_rmsf.csv",
+      "bytes": 2733
+    },
+    {
+      "path": "RMSD_nm.png",
+      "bytes": 166349
+    },
+    {
+      "path": "Rg_nm.png",
+      "bytes": 186823
+    },
+    {
+      "path": "RMSF_nm.png",
+      "bytes": 197181
+    }
+  ],
+  "sections": {
+    "MD figures": "Completed"
+  }
+}

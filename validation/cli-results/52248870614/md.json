@@ -1,0 +1,561 @@
+{
+  "frames": [
+    {
+      "sampled_frame": 0,
+      "RMSD_nm": 0.0,
+      "Rg_nm": 1.178805609797158,
+      "time_ps": 0.0
+    },
+    {
+      "sampled_frame": 1,
+      "RMSD_nm": 0.00016092205077321983,
+      "Rg_nm": 1.17880792437447,
+      "time_ps": 1.0
+    },
+    {
+      "sampled_frame": 2,
+      "RMSD_nm": 0.00019679073942566373,
+      "Rg_nm": 1.1788099932914484,
+      "time_ps": 2.0
+    }
+  ],
+  "residues": [
+    {
+      "residue_index": 0,
+      "chain_index": 0,
+      "resSeq": 1,
+      "residue_name": "MET",
+      "RMSF_nm": 1.4693777413310755e-05
+    },
+    {
+      "residue_index": 1,
+      "chain_index": 0,
+      "resSeq": 2,
+      "residue_name": "GLN",
+      "RMSF_nm": 1.2265754762181835e-05
+    },
+    {
+      "residue_index": 2,
+      "chain_index": 0,
+      "resSeq": 3,
+      "residue_name": "ILE",
+      "RMSF_nm": 1.0780955511075072e-05
+    },
+    {
+      "residue_index": 3,
+      "chain_index": 0,
+      "resSeq": 4,
+      "residue_name": "PHE",
+      "RMSF_nm": 8.493330737122583e-06
+    },
+    {
+      "residue_index": 4,
+      "chain_index": 0,
+      "resSeq": 5,
+      "residue_name": "VAL",
+      "RMSF_nm": 7.933565057241727e-06
+    },
+    {
+      "residue_index": 5,
+      "chain_index": 0,
+      "resSeq": 6,
+      "residue_name": "LYS",
+      "RMSF_nm": 0.00046627520898571886
+    },
+    {
+      "residue_index": 6,
+      "chain_index": 0,
+      "resSeq": 7,
+      "residue_name": "THR",
+      "RMSF_nm": 7.3491987196504e-06
+    },
+    {
+      "residue_index": 7,
+      "chain_index": 0,
+      "resSeq": 8,
+      "residue_name": "LEU",
+      "RMSF_nm": 7.982770854200957e-06
+    },
+    {
+      "residue_index": 8,
+      "chain_index": 0,
+      "resSeq": 9,
+      "residue_name": "THR",
+      "RMSF_nm": 8.156912514951708e-06
+    },
+    {
+      "residue_index": 9,
+      "chain_index": 0,
+      "resSeq": 10,
+      "residue_name": "GLY",
+      "RMSF_nm": 6.334939124863826e-06
+    },
+    {
+      "residue_index": 10,
+      "chain_index": 0,
+      "resSeq": 11,
+      "residue_name": "LYS",
+      "RMSF_nm": 6.824724596714741e-06
+    },
+    {
+      "residue_index": 11,
+      "chain_index": 0,
+      "resSeq": 12,
+      "residue_name": "THR",
+      "RMSF_nm": 6.46740151671529e-06
+    },
+    {
+      "residue_index": 12,
+      "chain_index": 0,
+      "resSeq": 13,
+      "residue_name": "ILE",
+      "RMSF_nm": 7.663930519890935e-06
+    },
+    {
+      "residue_index": 13,
+      "chain_index": 0,
+      "resSeq": 14,
+      "residue_name": "THR",
+      "RMSF_nm": 9.007863894843081e-06
+    },
+    {
+      "residue_index": 14,
+      "chain_index": 0,
+      "resSeq": 15,
+      "residue_name": "LEU",
+      "RMSF_nm": 1.0385547544374085e-05
+    },
+    {
+      "residue_index": 15,
+      "chain_index": 0,
+      "resSeq": 16,
+      "residue_name": "GLU",
+      "RMSF_nm": 1.2569782841852535e-05
+    },
+    {
+      "residue_index": 16,
+      "chain_index": 0,
+      "resSeq": 17,
+      "residue_name": "VAL",
+      "RMSF_nm": 1.381148217222642e-05
+    },
+    {
+      "residue_index": 17,
+      "chain_index": 0,
+      "resSeq": 18,
+      "residue_name": "GLU",
+      "RMSF_nm": 1.610115038081357e-05
+    },
+    {
+      "residue_index": 18,
+      "chain_index": 0,
+      "resSeq": 19,
+      "residue_name": "PRO",
+      "RMSF_nm": 1.7017772686957562e-05
+    },
+    {
+      "residue_index": 19,
+      "chain_index": 0,
+      "resSeq": 20,
+      "residue_name": "SER",
+      "RMSF_nm": 1.8352789678078624e-05
+    },
+    {
+      "residue_index": 20,
+      "chain_index": 0,
+      "resSeq": 21,
+      "residue_name": "ASP",
+      "RMSF_nm": 1.6445890151498443e-05
+    },
+    {
+      "residue_index": 21,
+      "chain_index": 0,
+      "resSeq": 22,
+      "residue_name": "THR",
+      "RMSF_nm": 1.637083040220782e-05
+    },
+    {
+      "residue_index": 22,
+      "chain_index": 0,
+      "resSeq": 23,
+      "residue_name": "ILE",
+      "RMSF_nm": 1.4720617738415179e-05
+    },
+    {
+      "residue_index": 23,
+      "chain_index": 0,
+      "resSeq": 24,
+      "residue_name": "GLU",
+      "RMSF_nm": 1.477992221611368e-05
+    },
+    {
+      "residue_index": 24,
+      "chain_index": 0,
+      "resSeq": 25,
+      "residue_name": "ASN",
+      "RMSF_nm": 1.4112979193655631e-05
+    },
+    {
+      "residue_index": 25,
+      "chain_index": 0,
+      "resSeq": 26,
+      "residue_name": "VAL",
+      "RMSF_nm": 1.2457608413862966e-05
+    },
+    {
+      "residue_index": 26,
+      "chain_index": 0,
+      "resSeq": 27,
+      "residue_name": "LYS",
+      "RMSF_nm": 1.2036793625092032e-05
+    },
+    {
+      "residue_index": 27,
+      "chain_index": 0,
+      "resSeq": 28,
+      "residue_name": "ALA",
+      "RMSF_nm": 1.2299949564857595e-05
+    },
+    {
+      "residue_index": 28,
+      "chain_index": 0,
+      "resSeq": 29,
+      "residue_name": "LYS",
+      "RMSF_nm": 1.140165518540854e-05
+    },
+    {
+      "residue_index": 29,
+      "chain_index": 0,
+      "resSeq": 30,
+      "residue_name": "ILE",
+      "RMSF_nm": 1.0126008775512402e-05
+    },
+    {
+      "residue_index": 30,
+      "chain_index": 0,
+      "resSeq": 31,
+      "residue_name": "GLN",
+      "RMSF_nm": 1.1020109184050847e-05
+    },
+    {
+      "residue_index": 31,
+      "chain_index": 0,
+      "resSeq": 32,
+      "residue_name": "ASP",
+      "RMSF_nm": 1.1327461595936494e-05
+    },
+    {
+      "residue_index": 32,
+      "chain_index": 0,
+      "resSeq": 33,
+      "residue_name": "LYS",
+      "RMSF_nm": 1.0318281544635462e-05
+    },
+    {
+      "residue_index": 33,
+      "chain_index": 0,
+      "resSeq": 34,
+      "residue_name": "GLU",
+      "RMSF_nm": 1.0018152121733106e-05
+    },
+    {
+      "residue_index": 34,
+      "chain_index": 0,
+      "resSeq": 35,
+      "residue_name": "GLY",
+      "RMSF_nm": 1.117703202185104e-05
+    },
+    {
+      "residue_index": 35,
+      "chain_index": 0,
+      "resSeq": 36,
+      "residue_name": "ILE",
+      "RMSF_nm": 1.1133577535057423e-05
+    },
+    {
+      "residue_index": 36,
+      "chain_index": 0,
+      "resSeq": 37,
+      "residue_name": "PRO",
+      "RMSF_nm": 1.2676481655088281e-05
+    },
+    {
+      "residue_index": 37,
+      "chain_index": 0,
+      "resSeq": 38,
+      "residue_name": "PRO",
+      "RMSF_nm": 1.295980373675139e-05
+    },
+    {
+      "residue_index": 38,
+      "chain_index": 0,
+      "resSeq": 39,
+      "residue_name": "ASP",
+      "RMSF_nm": 1.4427771826178806e-05
+    },
+    {
+      "residue_index": 39,
+      "chain_index": 0,
+      "resSeq": 40,
+      "residue_name": "GLN",
+      "RMSF_nm": 1.3255062872854607e-05
+    },
+    {
+      "residue_index": 40,
+      "chain_index": 0,
+      "resSeq": 41,
+      "residue_name": "GLN",
+      "RMSF_nm": 1.2022223852380552e-05
+    },
+    {
+      "residue_index": 41,
+      "chain_index": 0,
+      "resSeq": 42,
+      "residue_name": "ARG",
+      "RMSF_nm": 1.243896242212828e-05
+    },
+    {
+      "residue_index": 42,
+      "chain_index": 0,
+      "resSeq": 43,
+      "residue_name": "LEU",
+      "RMSF_nm": 1.16417567575834e-05
+    },
+    {
+      "residue_index": 43,
+      "chain_index": 0,
+      "resSeq": 44,
+      "residue_name": "ILE",
+      "RMSF_nm": 1.1802187930663347e-05
+    },
+    {
+      "residue_index": 44,
+      "chain_index": 0,
+      "resSeq": 45,
+      "residue_name": "PHE",
+      "RMSF_nm": 1.2165319517868331e-05
+    },
+    {
+      "residue_index": 45,
+      "chain_index": 0,
+      "resSeq": 46,
+      "residue_name": "ALA",
+      "RMSF_nm": 1.3177165735220967e-05
+    },
+    {
+      "residue_index": 46,
+      "chain_index": 0,
+      "resSeq": 47,
+      "residue_name": "GLY",
+      "RMSF_nm": 1.3652109600404108e-05
+    },
+    {
+      "residue_index": 47,
+      "chain_index": 0,
+      "resSeq": 48,
+      "residue_name": "LYS",
+      "RMSF_nm": 1.5264996616990748e-05
+    },
+    {
+      "residue_index": 48,
+      "chain_index": 0,
+      "resSeq": 49,
+      "residue_name": "GLN",
+      "RMSF_nm": 1.4841649639479436e-05
+    },
+    {
+      "residue_index": 49,
+      "chain_index": 0,
+      "resSeq": 50,
+      "residue_name": "LEU",
+      "RMSF_nm": 1.4912971478722707e-05
+    },
+    {
+      "residue_index": 50,
+      "chain_index": 0,
+      "resSeq": 51,
+      "residue_name": "GLU",
+      "RMSF_nm": 1.6763311102109838e-05
+    },
+    {
+      "residue_index": 51,
+      "chain_index": 0,
+      "resSeq": 52,
+      "residue_name": "ASP",
+      "RMSF_nm": 1.640070297424301e-05
+    },
+    {
+      "residue_index": 52,
+      "chain_index": 0,
+      "resSeq": 53,
+      "residue_name": "GLY",
+      "RMSF_nm": 1.8535245012119332e-05
+    },
+    {
+      "residue_index": 53,
+      "chain_index": 0,
+      "resSeq": 54,
+      "residue_name": "ARG",
+      "RMSF_nm": 1.8480815032282816e-05
+    },
+    {
+      "residue_index": 54,
+      "chain_index": 0,
+      "resSeq": 55,
+      "residue_name": "THR",
+      "RMSF_nm": 1.758443654952365e-05
+    },
+    {
+      "residue_index": 55,
+      "chain_index": 0,
+      "resSeq": 56,
+      "residue_name": "LEU",
+      "RMSF_nm": 1.612212295811174e-05
+    },
+    {
+      "residue_index": 56,
+      "chain_index": 0,
+      "resSeq": 57,
+      "residue_name": "SER",
+      "RMSF_nm": 0.00045625614813339524
+    },
+    {
+      "residue_index": 57,
+      "chain_index": 0,
+      "resSeq": 58,
+      "residue_name": "ASP",
+      "RMSF_nm": 1.927073463533171e-05
+    },
+    {
+      "residue_index": 58,
+      "chain_index": 0,
+      "resSeq": 59,
+      "residue_name": "TYR",
+      "RMSF_nm": 1.7390125423430452e-05
+    },
+    {
+      "residue_index": 59,
+      "chain_index": 0,
+      "resSeq": 60,
+      "residue_name": "ASN",
+      "RMSF_nm": 0.0004631416846442526
+    },
+    {
+      "residue_index": 60,
+      "chain_index": 0,
+      "resSeq": 61,
+      "residue_name": "ILE",
+      "RMSF_nm": 1.501984486005014e-05
+    },
+    {
+      "residue_index": 61,
+      "chain_index": 0,
+      "resSeq": 62,
+      "residue_name": "GLN",
+      "RMSF_nm": 1.5295196559093266e-05
+    },
+    {
+      "residue_index": 62,
+      "chain_index": 0,
+      "resSeq": 63,
+      "residue_name": "LYS",
+      "RMSF_nm": 1.4133662149200304e-05
+    },
+    {
+      "residue_index": 63,
+      "chain_index": 0,
+      "resSeq": 64,
+      "residue_name": "GLU",
+      "RMSF_nm": 1.1609567694552834e-05
+    },
+    {
+      "residue_index": 64,
+      "chain_index": 0,
+      "resSeq": 65,
+      "residue_name": "SER",
+      "RMSF_nm": 1.1097958745856247e-05
+    },
+    {
+      "residue_index": 65,
+      "chain_index": 0,
+      "resSeq": 66,
+      "residue_name": "THR",
+      "RMSF_nm": 8.927176106857803e-06
+    },
+    {
+      "residue_index": 66,
+      "chain_index": 0,
+      "resSeq": 67,
+      "residue_name": "LEU",
+      "RMSF_nm": 9.520835324523887e-06
+    },
+    {
+      "residue_index": 67,
+      "chain_index": 0,
+      "resSeq": 68,
+      "residue_name": "HIS",
+      "RMSF_nm": 8.667097439429062e-06
+    },
+    {
+      "residue_index": 68,
+      "chain_index": 0,
+      "resSeq": 69,
+      "residue_name": "LEU",
+      "RMSF_nm": 9.23647648223766e-06
+    },
+    {
+      "residue_index": 69,
+      "chain_index": 0,
+      "resSeq": 70,
+      "residue_name": "VAL",
+      "RMSF_nm": 1.050485715348454e-05
+    },
+    {
+      "residue_index": 70,
+      "chain_index": 0,
+      "resSeq": 71,
+      "residue_name": "LEU",
+      "RMSF_nm": 1.177808158241772e-05
+    },
+    {
+      "residue_index": 71,
+      "chain_index": 0,
+      "resSeq": 72,
+      "residue_name": "ARG",
+      "RMSF_nm": 1.399534885322572e-05
+    },
+    {
+      "residue_index": 72,
+      "chain_index": 0,
+      "resSeq": 73,
+      "residue_name": "LEU",
+      "RMSF_nm": 1.4999120640231552e-05
+    },
+    {
+      "residue_index": 73,
+      "chain_index": 0,
+      "resSeq": 74,
+      "residue_name": "ARG",
+      "RMSF_nm": 1.7124879965662167e-05
+    },
+    {
+      "residue_index": 74,
+      "chain_index": 0,
+      "resSeq": 75,
+      "residue_name": "GLY",
+      "RMSF_nm": 1.871817838324987e-05
+    },
+    {
+      "residue_index": 75,
+      "chain_index": 0,
+      "resSeq": 76,
+      "residue_name": "GLY",
+      "RMSF_nm": 1.936791256170631e-05
+    }
+  ],
+  "n_frames": 3,
+  "n_protein_atoms": 602,
+  "n_ca": 76,
+  "stride": 1,
+  "cap_reached": false
+}

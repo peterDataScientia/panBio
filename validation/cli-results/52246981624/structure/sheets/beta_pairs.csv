@@ -1,0 +1,17 @@
+a,b,residue_a,residue_b,orientation
+2,16,A:2,A:16,antiparallel
+3,15,A:3,A:15,antiparallel
+4,14,A:4,A:14,antiparallel
+4,66,A:4,A:66,parallel
+5,13,A:5,A:13,antiparallel
+5,67,A:5,A:67,parallel
+6,12,A:6,A:12,antiparallel
+6,68,A:6,A:68,parallel
+7,69,A:7,A:69,parallel
+22,55,A:22,A:55,antiparallel
+41,71,A:41,A:71,antiparallel
+42,70,A:42,A:70,antiparallel
+43,69,A:43,A:69,antiparallel
+44,49,A:44,A:49,antiparallel
+44,68,A:44,A:68,antiparallel
+45,48,A:45,A:48,antiparallel

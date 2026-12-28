@@ -1,0 +1,10 @@
+code,assignment,residues
+H,Alpha helix,12
+G,3₁₀ helix,6
+I,Pi helix,0
+P,PPII helix,4
+E,Beta strand,24
+B,Isolated beta bridge,2
+T,DSSP hydrogen-bonded turn,12
+S,Bend,4
+-,Unassigned / coil,12

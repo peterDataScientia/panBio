@@ -1,0 +1,75 @@
+residue,aa,assignment,phi_deg,psi_deg,asa_A2,CA_B_factor_A2
+A:2,Q,Beta strand,-91.02,138.264,77,9.07
+A:3,I,Beta strand,-131.099,163.047,0,5.07
+A:4,F,Beta strand,-115.991,140.226,54,4.68
+A:5,V,Beta strand,-118.03,114.224,0,3.87
+A:6,K,Beta strand,-95.226,127.542,103,6.12
+A:7,T,Beta strand,-99.58,170.754,21,7.48
+A:8,L,DSSP hydrogen-bonded turn,-73.425,-6.936,135,14.15
+A:9,T,DSSP hydrogen-bonded turn,-101.397,14.929,124,19.24
+A:10,G,Bend,77.445,16.544,67,18.74
+A:11,K,Unassigned / coil,-96.271,138.079,96,11.91
+A:12,T,Beta strand,-119.945,131.757,66,9.85
+A:13,I,Beta strand,-109.474,141.989,5,11.84
+A:14,T,Beta strand,-101.441,139.738,62,9.63
+A:15,L,Beta strand,-126.413,154.0,7,9.03
+A:16,E,Beta strand,-111.795,121.129,155,11.5
+A:17,V,Unassigned / coil,-139.02,170.717,4,8.85
+A:18,E,Unassigned / coil,-120.043,144.512,108,7.08
+A:19,P,DSSP hydrogen-bonded turn,-54.937,-24.527,47,7.07
+A:20,S,DSSP hydrogen-bonded turn,-79.838,-8.137,86,6.28
+A:21,D,Bend,-71.006,148.435,37,7.7
+A:22,T,Isolated beta bridge,-83.704,160.434,47,6.01
+A:23,I,Alpha helix,-61.328,-37.21,0,9.92
+A:24,E,Alpha helix,-57.567,-40.488,130,11.81
+A:25,N,Alpha helix,-65.488,-44.444,55,10.96
+A:26,V,Alpha helix,-58.423,-46.409,0,5.53
+A:27,K,Alpha helix,-60.812,-37.965,13,4.14
+A:28,A,Alpha helix,-66.122,-38.12,44,7.74
+A:29,K,Alpha helix,-64.216,-37.259,68,7.9
+A:30,I,Alpha helix,-70.0,-39.564,0,5.58
+A:31,Q,Alpha helix,-62.126,-48.628,84,8.67
+A:32,D,Alpha helix,-53.412,-41.767,146,14.01
+A:33,K,Alpha helix,-93.58,-24.399,108,14.0
+A:34,E,Alpha helix,-123.579,-6.346,72,10.07
+A:35,G,Unassigned / coil,81.216,5.321,50,6.29
+A:36,I,Unassigned / coil,-79.733,124.867,30,6.07
+A:37,P,Unassigned / coil,-57.003,136.967,47,9.18
+A:38,P,3₁₀ helix,-57.184,-32.165,43,9.08
+A:39,D,3₁₀ helix,-68.239,-15.572,84,14.96
+A:40,Q,3₁₀ helix,-95.798,-10.469,50,10.76
+A:41,Q,Beta strand,-84.831,129.695,0,3.87
+A:42,R,Beta strand,-121.243,115.956,94,6.97
+A:43,L,Beta strand,-103.558,130.241,0,3.51
+A:44,I,Beta strand,-122.075,131.807,27,5.55
+A:45,F,Beta strand,-144.27,129.637,38,4.7
+A:46,A,DSSP hydrogen-bonded turn,48.171,45.994,70,7.15
+A:47,G,DSSP hydrogen-bonded turn,61.714,21.616,75,11.68
+A:48,K,Beta strand,-115.066,142.713,100,8.82
+A:49,Q,Beta strand,-85.772,130.283,104,7.18
+A:50,L,PPII helix,-79.555,138.333,4,7.41
+A:51,E,PPII helix,-101.829,139.96,128,11.9
+A:52,D,DSSP hydrogen-bonded turn,-48.19,-42.21,66,16.56
+A:53,G,DSSP hydrogen-bonded turn,-82.925,-8.889,46,11.77
+A:54,R,Bend,-85.45,165.464,125,9.05
+A:55,T,Isolated beta bridge,-104.51,164.593,29,9.03
+A:56,L,DSSP hydrogen-bonded turn,-61.218,-36.205,0,8.29
+A:57,S,3₁₀ helix,-63.891,-29.622,62,9.0
+A:58,D,3₁₀ helix,-55.552,-39.303,90,7.91
+A:59,Y,3₁₀ helix,-91.022,4.651,39,8.45
+A:60,N,DSSP hydrogen-bonded turn,57.94,45.355,122,13.94
+A:61,I,PPII helix,-88.667,116.441,5,11.78
+A:62,Q,PPII helix,-103.437,169.541,125,15.52
+A:63,K,DSSP hydrogen-bonded turn,-54.788,143.057,131,11.97
+A:64,E,DSSP hydrogen-bonded turn,66.897,19.147,107,10.94
+A:65,S,Unassigned / coil,-71.147,159.517,21,6.9
+A:66,T,Beta strand,-119.152,126.673,56,3.8
+A:67,L,Beta strand,-103.136,154.612,0,3.85
+A:68,H,Beta strand,-105.583,135.67,82,4.17
+A:69,L,Beta strand,-106.974,115.776,5,3.97
+A:70,V,Beta strand,-108.115,139.934,35,6.26
+A:71,L,Beta strand,-96.02,138.8,76,16.06
+A:72,R,Unassigned / coil,-117.619,98.811,115,25.83
+A:73,L,Unassigned / coil,-83.724,150.394,116,30.76
+A:74,R,Bend,-97.66,93.88,209,35.33
+A:75,G,Unassigned / coil,120.415,125.558,75,36.07

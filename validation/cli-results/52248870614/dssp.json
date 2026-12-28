@@ -1,0 +1,1287 @@
+{
+  "residues": [
+    {
+      "index": 1,
+      "chain": "A",
+      "residue": "1",
+      "aa": "M",
+      "code": "-",
+      "assignment": "Unassigned / coil",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 53,
+      "orientation": ""
+    },
+    {
+      "index": 2,
+      "chain": "A",
+      "residue": "2",
+      "aa": "Q",
+      "code": "E",
+      "assignment": "Beta strand",
+      "segment": 0,
+      "sheet": "A",
+      "asa_A2": 77,
+      "orientation": "antiparallel"
+    },
+    {
+      "index": 3,
+      "chain": "A",
+      "residue": "3",
+      "aa": "I",
+      "code": "E",
+      "assignment": "Beta strand",
+      "segment": 0,
+      "sheet": "A",
+      "asa_A2": 0,
+      "orientation": "antiparallel"
+    },
+    {
+      "index": 4,
+      "chain": "A",
+      "residue": "4",
+      "aa": "F",
+      "code": "E",
+      "assignment": "Beta strand",
+      "segment": 0,
+      "sheet": "A",
+      "asa_A2": 54,
+      "orientation": "mixed"
+    },
+    {
+      "index": 5,
+      "chain": "A",
+      "residue": "5",
+      "aa": "V",
+      "code": "E",
+      "assignment": "Beta strand",
+      "segment": 0,
+      "sheet": "A",
+      "asa_A2": 0,
+      "orientation": "mixed"
+    },
+    {
+      "index": 6,
+      "chain": "A",
+      "residue": "6",
+      "aa": "K",
+      "code": "E",
+      "assignment": "Beta strand",
+      "segment": 0,
+      "sheet": "A",
+      "asa_A2": 103,
+      "orientation": "mixed"
+    },
+    {
+      "index": 7,
+      "chain": "A",
+      "residue": "7",
+      "aa": "T",
+      "code": "E",
+      "assignment": "Beta strand",
+      "segment": 0,
+      "sheet": "A",
+      "asa_A2": 21,
+      "orientation": "parallel"
+    },
+    {
+      "index": 8,
+      "chain": "A",
+      "residue": "8",
+      "aa": "L",
+      "code": "T",
+      "assignment": "DSSP hydrogen-bonded turn",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 135,
+      "orientation": ""
+    },
+    {
+      "index": 9,
+      "chain": "A",
+      "residue": "9",
+      "aa": "T",
+      "code": "T",
+      "assignment": "DSSP hydrogen-bonded turn",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 124,
+      "orientation": ""
+    },
+    {
+      "index": 10,
+      "chain": "A",
+      "residue": "10",
+      "aa": "G",
+      "code": "S",
+      "assignment": "Bend",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 67,
+      "orientation": ""
+    },
+    {
+      "index": 11,
+      "chain": "A",
+      "residue": "11",
+      "aa": "K",
+      "code": "-",
+      "assignment": "Unassigned / coil",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 96,
+      "orientation": ""
+    },
+    {
+      "index": 12,
+      "chain": "A",
+      "residue": "12",
+      "aa": "T",
+      "code": "E",
+      "assignment": "Beta strand",
+      "segment": 0,
+      "sheet": "A",
+      "asa_A2": 66,
+      "orientation": "antiparallel"
+    },
+    {
+      "index": 13,
+      "chain": "A",
+      "residue": "13",
+      "aa": "I",
+      "code": "E",
+      "assignment": "Beta strand",
+      "segment": 0,
+      "sheet": "A",
+      "asa_A2": 5,
+      "orientation": "antiparallel"
+    },
+    {
+      "index": 14,
+      "chain": "A",
+      "residue": "14",
+      "aa": "T",
+      "code": "E",
+      "assignment": "Beta strand",
+      "segment": 0,
+      "sheet": "A",
+      "asa_A2": 62,
+      "orientation": "antiparallel"
+    },
+    {
+      "index": 15,
+      "chain": "A",
+      "residue": "15",
+      "aa": "L",
+      "code": "E",
+      "assignment": "Beta strand",
+      "segment": 0,
+      "sheet": "A",
+      "asa_A2": 7,
+      "orientation": "antiparallel"
+    },
+    {
+      "index": 16,
+      "chain": "A",
+      "residue": "16",
+      "aa": "E",
+      "code": "E",
+      "assignment": "Beta strand",
+      "segment": 0,
+      "sheet": "A",
+      "asa_A2": 155,
+      "orientation": "antiparallel"
+    },
+    {
+      "index": 17,
+      "chain": "A",
+      "residue": "17",
+      "aa": "V",
+      "code": "-",
+      "assignment": "Unassigned / coil",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 4,
+      "orientation": ""
+    },
+    {
+      "index": 18,
+      "chain": "A",
+      "residue": "18",
+      "aa": "E",
+      "code": "-",
+      "assignment": "Unassigned / coil",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 108,
+      "orientation": ""
+    },
+    {
+      "index": 19,
+      "chain": "A",
+      "residue": "19",
+      "aa": "P",
+      "code": "T",
+      "assignment": "DSSP hydrogen-bonded turn",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 47,
+      "orientation": ""
+    },
+    {
+      "index": 20,
+      "chain": "A",
+      "residue": "20",
+      "aa": "S",
+      "code": "T",
+      "assignment": "DSSP hydrogen-bonded turn",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 86,
+      "orientation": ""
+    },
+    {
+      "index": 21,
+      "chain": "A",
+      "residue": "21",
+      "aa": "D",
+      "code": "S",
+      "assignment": "Bend",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 37,
+      "orientation": ""
+    },
+    {
+      "index": 22,
+      "chain": "A",
+      "residue": "22",
+      "aa": "T",
+      "code": "B",
+      "assignment": "Isolated beta bridge",
+      "segment": 0,
+      "sheet": "B",
+      "asa_A2": 47,
+      "orientation": "antiparallel"
+    },
+    {
+      "index": 23,
+      "chain": "A",
+      "residue": "23",
+      "aa": "I",
+      "code": "H",
+      "assignment": "Alpha helix",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 0,
+      "orientation": ""
+    },
+    {
+      "index": 24,
+      "chain": "A",
+      "residue": "24",
+      "aa": "E",
+      "code": "H",
+      "assignment": "Alpha helix",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 130,
+      "orientation": ""
+    },
+    {
+      "index": 25,
+      "chain": "A",
+      "residue": "25",
+      "aa": "N",
+      "code": "H",
+      "assignment": "Alpha helix",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 55,
+      "orientation": ""
+    },
+    {
+      "index": 26,
+      "chain": "A",
+      "residue": "26",
+      "aa": "V",
+      "code": "H",
+      "assignment": "Alpha helix",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 0,
+      "orientation": ""
+    },
+    {
+      "index": 27,
+      "chain": "A",
+      "residue": "27",
+      "aa": "K",
+      "code": "H",
+      "assignment": "Alpha helix",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 13,
+      "orientation": ""
+    },
+    {
+      "index": 28,
+      "chain": "A",
+      "residue": "28",
+      "aa": "A",
+      "code": "H",
+      "assignment": "Alpha helix",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 44,
+      "orientation": ""
+    },
+    {
+      "index": 29,
+      "chain": "A",
+      "residue": "29",
+      "aa": "K",
+      "code": "H",
+      "assignment": "Alpha helix",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 68,
+      "orientation": ""
+    },
+    {
+      "index": 30,
+      "chain": "A",
+      "residue": "30",
+      "aa": "I",
+      "code": "H",
+      "assignment": "Alpha helix",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 0,
+      "orientation": ""
+    },
+    {
+      "index": 31,
+      "chain": "A",
+      "residue": "31",
+      "aa": "Q",
+      "code": "H",
+      "assignment": "Alpha helix",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 84,
+      "orientation": ""
+    },
+    {
+      "index": 32,
+      "chain": "A",
+      "residue": "32",
+      "aa": "D",
+      "code": "H",
+      "assignment": "Alpha helix",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 146,
+      "orientation": ""
+    },
+    {
+      "index": 33,
+      "chain": "A",
+      "residue": "33",
+      "aa": "K",
+      "code": "H",
+      "assignment": "Alpha helix",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 108,
+      "orientation": ""
+    },
+    {
+      "index": 34,
+      "chain": "A",
+      "residue": "34",
+      "aa": "E",
+      "code": "H",
+      "assignment": "Alpha helix",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 72,
+      "orientation": ""
+    },
+    {
+      "index": 35,
+      "chain": "A",
+      "residue": "35",
+      "aa": "G",
+      "code": "-",
+      "assignment": "Unassigned / coil",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 50,
+      "orientation": ""
+    },
+    {
+      "index": 36,
+      "chain": "A",
+      "residue": "36",
+      "aa": "I",
+      "code": "-",
+      "assignment": "Unassigned / coil",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 30,
+      "orientation": ""
+    },
+    {
+      "index": 37,
+      "chain": "A",
+      "residue": "37",
+      "aa": "P",
+      "code": "-",
+      "assignment": "Unassigned / coil",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 47,
+      "orientation": ""
+    },
+    {
+      "index": 38,
+      "chain": "A",
+      "residue": "38",
+      "aa": "P",
+      "code": "G",
+      "assignment": "3\u2081\u2080 helix",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 43,
+      "orientation": ""
+    },
+    {
+      "index": 39,
+      "chain": "A",
+      "residue": "39",
+      "aa": "D",
+      "code": "G",
+      "assignment": "3\u2081\u2080 helix",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 84,
+      "orientation": ""
+    },
+    {
+      "index": 40,
+      "chain": "A",
+      "residue": "40",
+      "aa": "Q",
+      "code": "G",
+      "assignment": "3\u2081\u2080 helix",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 50,
+      "orientation": ""
+    },
+    {
+      "index": 41,
+      "chain": "A",
+      "residue": "41",
+      "aa": "Q",
+      "code": "E",
+      "assignment": "Beta strand",
+      "segment": 0,
+      "sheet": "A",
+      "asa_A2": 0,
+      "orientation": "antiparallel"
+    },
+    {
+      "index": 42,
+      "chain": "A",
+      "residue": "42",
+      "aa": "R",
+      "code": "E",
+      "assignment": "Beta strand",
+      "segment": 0,
+      "sheet": "A",
+      "asa_A2": 94,
+      "orientation": "antiparallel"
+    },
+    {
+      "index": 43,
+      "chain": "A",
+      "residue": "43",
+      "aa": "L",
+      "code": "E",
+      "assignment": "Beta strand",
+      "segment": 0,
+      "sheet": "A",
+      "asa_A2": 0,
+      "orientation": "antiparallel"
+    },
+    {
+      "index": 44,
+      "chain": "A",
+      "residue": "44",
+      "aa": "I",
+      "code": "E",
+      "assignment": "Beta strand",
+      "segment": 0,
+      "sheet": "A",
+      "asa_A2": 27,
+      "orientation": "antiparallel"
+    },
+    {
+      "index": 45,
+      "chain": "A",
+      "residue": "45",
+      "aa": "F",
+      "code": "E",
+      "assignment": "Beta strand",
+      "segment": 0,
+      "sheet": "A",
+      "asa_A2": 38,
+      "orientation": "antiparallel"
+    },
+    {
+      "index": 46,
+      "chain": "A",
+      "residue": "46",
+      "aa": "A",
+      "code": "T",
+      "assignment": "DSSP hydrogen-bonded turn",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 70,
+      "orientation": ""
+    },
+    {
+      "index": 47,
+      "chain": "A",
+      "residue": "47",
+      "aa": "G",
+      "code": "T",
+      "assignment": "DSSP hydrogen-bonded turn",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 75,
+      "orientation": ""
+    },
+    {
+      "index": 48,
+      "chain": "A",
+      "residue": "48",
+      "aa": "K",
+      "code": "E",
+      "assignment": "Beta strand",
+      "segment": 0,
+      "sheet": "A",
+      "asa_A2": 100,
+      "orientation": "antiparallel"
+    },
+    {
+      "index": 49,
+      "chain": "A",
+      "residue": "49",
+      "aa": "Q",
+      "code": "E",
+      "assignment": "Beta strand",
+      "segment": 0,
+      "sheet": "A",
+      "asa_A2": 104,
+      "orientation": "antiparallel"
+    },
+    {
+      "index": 50,
+      "chain": "A",
+      "residue": "50",
+      "aa": "L",
+      "code": "P",
+      "assignment": "PPII helix",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 4,
+      "orientation": ""
+    },
+    {
+      "index": 51,
+      "chain": "A",
+      "residue": "51",
+      "aa": "E",
+      "code": "P",
+      "assignment": "PPII helix",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 128,
+      "orientation": ""
+    },
+    {
+      "index": 52,
+      "chain": "A",
+      "residue": "52",
+      "aa": "D",
+      "code": "T",
+      "assignment": "DSSP hydrogen-bonded turn",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 66,
+      "orientation": ""
+    },
+    {
+      "index": 53,
+      "chain": "A",
+      "residue": "53",
+      "aa": "G",
+      "code": "T",
+      "assignment": "DSSP hydrogen-bonded turn",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 46,
+      "orientation": ""
+    },
+    {
+      "index": 54,
+      "chain": "A",
+      "residue": "54",
+      "aa": "R",
+      "code": "S",
+      "assignment": "Bend",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 125,
+      "orientation": ""
+    },
+    {
+      "index": 55,
+      "chain": "A",
+      "residue": "55",
+      "aa": "T",
+      "code": "B",
+      "assignment": "Isolated beta bridge",
+      "segment": 0,
+      "sheet": "B",
+      "asa_A2": 29,
+      "orientation": "antiparallel"
+    },
+    {
+      "index": 56,
+      "chain": "A",
+      "residue": "56",
+      "aa": "L",
+      "code": "T",
+      "assignment": "DSSP hydrogen-bonded turn",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 0,
+      "orientation": ""
+    },
+    {
+      "index": 57,
+      "chain": "A",
+      "residue": "57",
+      "aa": "S",
+      "code": "G",
+      "assignment": "3\u2081\u2080 helix",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 62,
+      "orientation": ""
+    },
+    {
+      "index": 58,
+      "chain": "A",
+      "residue": "58",
+      "aa": "D",
+      "code": "G",
+      "assignment": "3\u2081\u2080 helix",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 90,
+      "orientation": ""
+    },
+    {
+      "index": 59,
+      "chain": "A",
+      "residue": "59",
+      "aa": "Y",
+      "code": "G",
+      "assignment": "3\u2081\u2080 helix",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 39,
+      "orientation": ""
+    },
+    {
+      "index": 60,
+      "chain": "A",
+      "residue": "60",
+      "aa": "N",
+      "code": "T",
+      "assignment": "DSSP hydrogen-bonded turn",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 122,
+      "orientation": ""
+    },
+    {
+      "index": 61,
+      "chain": "A",
+      "residue": "61",
+      "aa": "I",
+      "code": "P",
+      "assignment": "PPII helix",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 5,
+      "orientation": ""
+    },
+    {
+      "index": 62,
+      "chain": "A",
+      "residue": "62",
+      "aa": "Q",
+      "code": "P",
+      "assignment": "PPII helix",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 125,
+      "orientation": ""
+    },
+    {
+      "index": 63,
+      "chain": "A",
+      "residue": "63",
+      "aa": "K",
+      "code": "T",
+      "assignment": "DSSP hydrogen-bonded turn",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 131,
+      "orientation": ""
+    },
+    {
+      "index": 64,
+      "chain": "A",
+      "residue": "64",
+      "aa": "E",
+      "code": "T",
+      "assignment": "DSSP hydrogen-bonded turn",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 107,
+      "orientation": ""
+    },
+    {
+      "index": 65,
+      "chain": "A",
+      "residue": "65",
+      "aa": "S",
+      "code": "-",
+      "assignment": "Unassigned / coil",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 21,
+      "orientation": ""
+    },
+    {
+      "index": 66,
+      "chain": "A",
+      "residue": "66",
+      "aa": "T",
+      "code": "E",
+      "assignment": "Beta strand",
+      "segment": 0,
+      "sheet": "A",
+      "asa_A2": 56,
+      "orientation": "parallel"
+    },
+    {
+      "index": 67,
+      "chain": "A",
+      "residue": "67",
+      "aa": "L",
+      "code": "E",
+      "assignment": "Beta strand",
+      "segment": 0,
+      "sheet": "A",
+      "asa_A2": 0,
+      "orientation": "parallel"
+    },
+    {
+      "index": 68,
+      "chain": "A",
+      "residue": "68",
+      "aa": "H",
+      "code": "E",
+      "assignment": "Beta strand",
+      "segment": 0,
+      "sheet": "A",
+      "asa_A2": 82,
+      "orientation": "mixed"
+    },
+    {
+      "index": 69,
+      "chain": "A",
+      "residue": "69",
+      "aa": "L",
+      "code": "E",
+      "assignment": "Beta strand",
+      "segment": 0,
+      "sheet": "A",
+      "asa_A2": 5,
+      "orientation": "mixed"
+    },
+    {
+      "index": 70,
+      "chain": "A",
+      "residue": "70",
+      "aa": "V",
+      "code": "E",
+      "assignment": "Beta strand",
+      "segment": 0,
+      "sheet": "A",
+      "asa_A2": 35,
+      "orientation": "antiparallel"
+    },
+    {
+      "index": 71,
+      "chain": "A",
+      "residue": "71",
+      "aa": "L",
+      "code": "E",
+      "assignment": "Beta strand",
+      "segment": 0,
+      "sheet": "A",
+      "asa_A2": 76,
+      "orientation": "antiparallel"
+    },
+    {
+      "index": 72,
+      "chain": "A",
+      "residue": "72",
+      "aa": "R",
+      "code": "-",
+      "assignment": "Unassigned / coil",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 115,
+      "orientation": ""
+    },
+    {
+      "index": 73,
+      "chain": "A",
+      "residue": "73",
+      "aa": "L",
+      "code": "-",
+      "assignment": "Unassigned / coil",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 116,
+      "orientation": ""
+    },
+    {
+      "index": 74,
+      "chain": "A",
+      "residue": "74",
+      "aa": "R",
+      "code": "S",
+      "assignment": "Bend",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 209,
+      "orientation": ""
+    },
+    {
+      "index": 75,
+      "chain": "A",
+      "residue": "75",
+      "aa": "G",
+      "code": "-",
+      "assignment": "Unassigned / coil",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 75,
+      "orientation": ""
+    },
+    {
+      "index": 76,
+      "chain": "A",
+      "residue": "76",
+      "aa": "G",
+      "code": "-",
+      "assignment": "Unassigned / coil",
+      "segment": 0,
+      "sheet": "",
+      "asa_A2": 155,
+      "orientation": ""
+    }
+  ],
+  "bridges": [
+    {
+      "a": 2,
+      "b": 16,
+      "residue_a": "A:2",
+      "residue_b": "A:16",
+      "orientation": "antiparallel"
+    },
+    {
+      "a": 3,
+      "b": 15,
+      "residue_a": "A:3",
+      "residue_b": "A:15",
+      "orientation": "antiparallel"
+    },
+    {
+      "a": 4,
+      "b": 14,
+      "residue_a": "A:4",
+      "residue_b": "A:14",
+      "orientation": "antiparallel"
+    },
+    {
+      "a": 4,
+      "b": 66,
+      "residue_a": "A:4",
+      "residue_b": "A:66",
+      "orientation": "parallel"
+    },
+    {
+      "a": 5,
+      "b": 13,
+      "residue_a": "A:5",
+      "residue_b": "A:13",
+      "orientation": "antiparallel"
+    },
+    {
+      "a": 5,
+      "b": 67,
+      "residue_a": "A:5",
+      "residue_b": "A:67",
+      "orientation": "parallel"
+    },
+    {
+      "a": 6,
+      "b": 12,
+      "residue_a": "A:6",
+      "residue_b": "A:12",
+      "orientation": "antiparallel"
+    },
+    {
+      "a": 6,
+      "b": 68,
+      "residue_a": "A:6",
+      "residue_b": "A:68",
+      "orientation": "parallel"
+    },
+    {
+      "a": 7,
+      "b": 69,
+      "residue_a": "A:7",
+      "residue_b": "A:69",
+      "orientation": "parallel"
+    },
+    {
+      "a": 22,
+      "b": 55,
+      "residue_a": "A:22",
+      "residue_b": "A:55",
+      "orientation": "antiparallel"
+    },
+    {
+      "a": 41,
+      "b": 71,
+      "residue_a": "A:41",
+      "residue_b": "A:71",
+      "orientation": "antiparallel"
+    },
+    {
+      "a": 42,
+      "b": 70,
+      "residue_a": "A:42",
+      "residue_b": "A:70",
+      "orientation": "antiparallel"
+    },
+    {
+      "a": 43,
+      "b": 69,
+      "residue_a": "A:43",
+      "residue_b": "A:69",
+      "orientation": "antiparallel"
+    },
+    {
+      "a": 44,
+      "b": 49,
+      "residue_a": "A:44",
+      "residue_b": "A:49",
+      "orientation": "antiparallel"
+    },
+    {
+      "a": 44,
+      "b": 68,
+      "residue_a": "A:44",
+      "residue_b": "A:68",
+      "orientation": "antiparallel"
+    },
+    {
+      "a": 45,
+      "b": 48,
+      "residue_a": "A:45",
+      "residue_b": "A:48",
+      "orientation": "antiparallel"
+    }
+  ],
+  "hydrogen_bonds": [
+    {
+      "donor": "A:3",
+      "acceptor": "A:15",
+      "dssp_energy_kcal_mol": -2.1
+    },
+    {
+      "donor": "A:4",
+      "acceptor": "A:65",
+      "dssp_energy_kcal_mol": -2.7
+    },
+    {
+      "donor": "A:5",
+      "acceptor": "A:13",
+      "dssp_energy_kcal_mol": -2.8
+    },
+    {
+      "donor": "A:6",
+      "acceptor": "A:67",
+      "dssp_energy_kcal_mol": -2.6
+    },
+    {
+      "donor": "A:7",
+      "acceptor": "A:11",
+      "dssp_energy_kcal_mol": -2.8
+    },
+    {
+      "donor": "A:8",
+      "acceptor": "A:69",
+      "dssp_energy_kcal_mol": -0.6
+    },
+    {
+      "donor": "A:10",
+      "acceptor": "A:7",
+      "dssp_energy_kcal_mol": -1.3
+    },
+    {
+      "donor": "A:13",
+      "acceptor": "A:5",
+      "dssp_energy_kcal_mol": -3.3
+    },
+    {
+      "donor": "A:15",
+      "acceptor": "A:3",
+      "dssp_energy_kcal_mol": -2.2
+    },
+    {
+      "donor": "A:17",
+      "acceptor": "A:1",
+      "dssp_energy_kcal_mol": -2.9
+    },
+    {
+      "donor": "A:17",
+      "acceptor": "A:15",
+      "dssp_energy_kcal_mol": -0.6
+    },
+    {
+      "donor": "A:21",
+      "acceptor": "A:18",
+      "dssp_energy_kcal_mol": -2.7
+    },
+    {
+      "donor": "A:23",
+      "acceptor": "A:54",
+      "dssp_energy_kcal_mol": -2.5
+    },
+    {
+      "donor": "A:24",
+      "acceptor": "A:52",
+      "dssp_energy_kcal_mol": -2.4
+    },
+    {
+      "donor": "A:26",
+      "acceptor": "A:22",
+      "dssp_energy_kcal_mol": -1.8
+    },
+    {
+      "donor": "A:27",
+      "acceptor": "A:23",
+      "dssp_energy_kcal_mol": -2.4
+    },
+    {
+      "donor": "A:28",
+      "acceptor": "A:24",
+      "dssp_energy_kcal_mol": -1.6
+    },
+    {
+      "donor": "A:29",
+      "acceptor": "A:25",
+      "dssp_energy_kcal_mol": -2.2
+    },
+    {
+      "donor": "A:30",
+      "acceptor": "A:26",
+      "dssp_energy_kcal_mol": -2.2
+    },
+    {
+      "donor": "A:31",
+      "acceptor": "A:27",
+      "dssp_energy_kcal_mol": -2.0
+    },
+    {
+      "donor": "A:32",
+      "acceptor": "A:28",
+      "dssp_energy_kcal_mol": -2.8
+    },
+    {
+      "donor": "A:33",
+      "acceptor": "A:29",
+      "dssp_energy_kcal_mol": -2.2
+    },
+    {
+      "donor": "A:34",
+      "acceptor": "A:30",
+      "dssp_energy_kcal_mol": -2.7
+    },
+    {
+      "donor": "A:35",
+      "acceptor": "A:31",
+      "dssp_energy_kcal_mol": -2.2
+    },
+    {
+      "donor": "A:36",
+      "acceptor": "A:30",
+      "dssp_energy_kcal_mol": -0.6
+    },
+    {
+      "donor": "A:40",
+      "acceptor": "A:37",
+      "dssp_energy_kcal_mol": -1.8
+    },
+    {
+      "donor": "A:41",
+      "acceptor": "A:37",
+      "dssp_energy_kcal_mol": -0.6
+    },
+    {
+      "donor": "A:41",
+      "acceptor": "A:38",
+      "dssp_energy_kcal_mol": -1.1
+    },
+    {
+      "donor": "A:42",
+      "acceptor": "A:70",
+      "dssp_energy_kcal_mol": -2.5
+    },
+    {
+      "donor": "A:44",
+      "acceptor": "A:68",
+      "dssp_energy_kcal_mol": -2.7
+    },
+    {
+      "donor": "A:45",
+      "acceptor": "A:48",
+      "dssp_energy_kcal_mol": -2.2
+    },
+    {
+      "donor": "A:48",
+      "acceptor": "A:45",
+      "dssp_energy_kcal_mol": -2.4
+    },
+    {
+      "donor": "A:50",
+      "acceptor": "A:43",
+      "dssp_energy_kcal_mol": -2.9
+    },
+    {
+      "donor": "A:54",
+      "acceptor": "A:51",
+      "dssp_energy_kcal_mol": -1.4
+    },
+    {
+      "donor": "A:56",
+      "acceptor": "A:21",
+      "dssp_energy_kcal_mol": -2.0
+    },
+    {
+      "donor": "A:57",
+      "acceptor": "A:19",
+      "dssp_energy_kcal_mol": -2.8
+    },
+    {
+      "donor": "A:59",
+      "acceptor": "A:55",
+      "dssp_energy_kcal_mol": -0.6
+    },
+    {
+      "donor": "A:59",
+      "acceptor": "A:56",
+      "dssp_energy_kcal_mol": -1.2
+    },
+    {
+      "donor": "A:60",
+      "acceptor": "A:57",
+      "dssp_energy_kcal_mol": -1.9
+    },
+    {
+      "donor": "A:61",
+      "acceptor": "A:56",
+      "dssp_energy_kcal_mol": -1.4
+    },
+    {
+      "donor": "A:62",
+      "acceptor": "A:60",
+      "dssp_energy_kcal_mol": -0.7
+    },
+    {
+      "donor": "A:64",
+      "acceptor": "A:2",
+      "dssp_energy_kcal_mol": -3.2
+    },
+    {
+      "donor": "A:65",
+      "acceptor": "A:62",
+      "dssp_energy_kcal_mol": -1.5
+    },
+    {
+      "donor": "A:67",
+      "acceptor": "A:4",
+      "dssp_energy_kcal_mol": -2.7
+    },
+    {
+      "donor": "A:68",
+      "acceptor": "A:44",
+      "dssp_energy_kcal_mol": -2.8
+    },
+    {
+      "donor": "A:69",
+      "acceptor": "A:6",
+      "dssp_energy_kcal_mol": -2.7
+    },
+    {
+      "donor": "A:70",
+      "acceptor": "A:42",
+      "dssp_energy_kcal_mol": -3.1
+    },
+    {
+      "donor": "A:70",
+      "acceptor": "A:68",
+      "dssp_energy_kcal_mol": -0.6
+    },
+    {
+      "donor": "A:72",
+      "acceptor": "A:40",
+      "dssp_energy_kcal_mol": -3.0
+    },
+    {
+      "donor": "A:73",
+      "acceptor": "A:71",
+      "dssp_energy_kcal_mol": -0.6
+    },
+    {
+      "donor": "A:75",
+      "acceptor": "A:73",
+      "dssp_energy_kcal_mol": -1.0
+    }
+  ]
+}

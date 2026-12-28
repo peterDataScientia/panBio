@@ -1,0 +1,77 @@
+index,chain,residue,aa,code,assignment,segment,sheet,asa_A2,orientation
+1,A,1,M,-,Unassigned / coil,0,,53,
+2,A,2,Q,E,Beta strand,0,A,77,antiparallel
+3,A,3,I,E,Beta strand,0,A,0,antiparallel
+4,A,4,F,E,Beta strand,0,A,54,mixed
+5,A,5,V,E,Beta strand,0,A,0,mixed
+6,A,6,K,E,Beta strand,0,A,103,mixed
+7,A,7,T,E,Beta strand,0,A,21,parallel
+8,A,8,L,T,DSSP hydrogen-bonded turn,0,,135,
+9,A,9,T,T,DSSP hydrogen-bonded turn,0,,124,
+10,A,10,G,S,Bend,0,,67,
+11,A,11,K,-,Unassigned / coil,0,,96,
+12,A,12,T,E,Beta strand,0,A,66,antiparallel
+13,A,13,I,E,Beta strand,0,A,5,antiparallel
+14,A,14,T,E,Beta strand,0,A,62,antiparallel
+15,A,15,L,E,Beta strand,0,A,7,antiparallel
+16,A,16,E,E,Beta strand,0,A,155,antiparallel
+17,A,17,V,-,Unassigned / coil,0,,4,
+18,A,18,E,-,Unassigned / coil,0,,108,
+19,A,19,P,T,DSSP hydrogen-bonded turn,0,,47,
+20,A,20,S,T,DSSP hydrogen-bonded turn,0,,86,
+21,A,21,D,S,Bend,0,,37,
+22,A,22,T,B,Isolated beta bridge,0,B,47,antiparallel
+23,A,23,I,H,Alpha helix,0,,0,
+24,A,24,E,H,Alpha helix,0,,130,
+25,A,25,N,H,Alpha helix,0,,55,
+26,A,26,V,H,Alpha helix,0,,0,
+27,A,27,K,H,Alpha helix,0,,13,
+28,A,28,A,H,Alpha helix,0,,44,
+29,A,29,K,H,Alpha helix,0,,68,
+30,A,30,I,H,Alpha helix,0,,0,
+31,A,31,Q,H,Alpha helix,0,,84,
+32,A,32,D,H,Alpha helix,0,,146,
+33,A,33,K,H,Alpha helix,0,,108,
+34,A,34,E,H,Alpha helix,0,,72,
+35,A,35,G,-,Unassigned / coil,0,,50,
+36,A,36,I,-,Unassigned / coil,0,,30,
+37,A,37,P,-,Unassigned / coil,0,,47,
+38,A,38,P,G,3₁₀ helix,0,,43,
+39,A,39,D,G,3₁₀ helix,0,,84,
+40,A,40,Q,G,3₁₀ helix,0,,50,
+41,A,41,Q,E,Beta strand,0,A,0,antiparallel
+42,A,42,R,E,Beta strand,0,A,94,antiparallel
+43,A,43,L,E,Beta strand,0,A,0,antiparallel
+44,A,44,I,E,Beta strand,0,A,27,antiparallel
+45,A,45,F,E,Beta strand,0,A,38,antiparallel
+46,A,46,A,T,DSSP hydrogen-bonded turn,0,,70,
+47,A,47,G,T,DSSP hydrogen-bonded turn,0,,75,
+48,A,48,K,E,Beta strand,0,A,100,antiparallel
+49,A,49,Q,E,Beta strand,0,A,104,antiparallel
+50,A,50,L,P,PPII helix,0,,4,
+51,A,51,E,P,PPII helix,0,,128,
+52,A,52,D,T,DSSP hydrogen-bonded turn,0,,66,
+53,A,53,G,T,DSSP hydrogen-bonded turn,0,,46,
+54,A,54,R,S,Bend,0,,125,
+55,A,55,T,B,Isolated beta bridge,0,B,29,antiparallel
+56,A,56,L,T,DSSP hydrogen-bonded turn,0,,0,
+57,A,57,S,G,3₁₀ helix,0,,62,
+58,A,58,D,G,3₁₀ helix,0,,90,
+59,A,59,Y,G,3₁₀ helix,0,,39,
+60,A,60,N,T,DSSP hydrogen-bonded turn,0,,122,
+61,A,61,I,P,PPII helix,0,,5,
+62,A,62,Q,P,PPII helix,0,,125,
+63,A,63,K,T,DSSP hydrogen-bonded turn,0,,131,
+64,A,64,E,T,DSSP hydrogen-bonded turn,0,,107,
+65,A,65,S,-,Unassigned / coil,0,,21,
+66,A,66,T,E,Beta strand,0,A,56,parallel
+67,A,67,L,E,Beta strand,0,A,0,parallel
+68,A,68,H,E,Beta strand,0,A,82,mixed
+69,A,69,L,E,Beta strand,0,A,5,mixed
+70,A,70,V,E,Beta strand,0,A,35,antiparallel
+71,A,71,L,E,Beta strand,0,A,76,antiparallel
+72,A,72,R,-,Unassigned / coil,0,,115,
+73,A,73,L,-,Unassigned / coil,0,,116,
+74,A,74,R,S,Bend,0,,209,
+75,A,75,G,-,Unassigned / coil,0,,75,
+76,A,76,G,-,Unassigned / coil,0,,155,
