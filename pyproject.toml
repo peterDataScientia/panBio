@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "panbio"
+dynamic = ["version", "dependencies"]
+requires-python = ">=3.11"
+description = "Molecular structure intelligence"
+
+[project.scripts]
+panbio = "panbio.cli:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "panbio.__version__"}
+dependencies = {file = ["requirements.txt"]}
+
+[tool.setuptools.packages.find]
+include = ["panbio*"]
