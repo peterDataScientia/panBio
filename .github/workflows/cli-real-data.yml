@@ -1,0 +1,52 @@
+name: PanBio CLI real-data validation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cli-real-data.yml'
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y dssp
+      - run: python -m pip install .
+      - name: Experimental structure
+        run: |
+          mkdir -p results
+          curl --fail --retry 3 -L https://files.rcsb.org/download/1UBQ.pdb -o results/1UBQ.pdb
+          panbio doctor
+          panbio dssp results/1UBQ.pdb -o results/dssp.json
+          panbio interactions results/1UBQ.pdb -o results/contacts.json
+      - name: Controlled trajectory from experimental coordinates
+        run: |
+          python - <<'PY'
+          import mdtraj as md
+          import numpy as np
+          t = md.load('results/1UBQ.pdb')
+          t = t.atom_slice(t.topology.select('protein'))
+          t.save_pdb('results/topology.pdb')
+          xyz = np.repeat(t.xyz, 3, axis=0)
+          xyz[1] += 0.5
+          xyz[2] += 1.0
+          md.Trajectory(xyz, t.topology).save_xtc('results/controlled.xtc')
+          PY
+          panbio trajectory results/topology.pdb results/controlled.xtc -o results/md.json --no-secondary
+          python - <<'PY'
+          import json
+          d = json.load(open('results/dssp.json'))
+          assert len(d['residues']) == 76
+          m = json.load(open('results/md.json'))
+          assert len(m['frames']) == 3
+          assert max(abs(x['RMSD_nm']) for x in m['frames']) < 0.005
+          assert max(x['Rg_nm'] for x in m['frames']) - min(x['Rg_nm'] for x in m['frames']) < 0.005
+          print('Integration checks PASS')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cli-integration-results
+          path: results/
