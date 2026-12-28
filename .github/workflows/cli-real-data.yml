@@ -70,9 +70,16 @@ jobs:
           dest="validation/cli-results/${GITHUB_RUN_ID}"
           mkdir -p "$dest"
           cp results/structure.zip results/trajectory.zip results/dssp.json results/contacts.json results/md.json "$dest/"
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          for archive in Path("validation/cli-results").glob("*/*.zip"):
+              with ZipFile(archive) as z:
+                  z.extractall(archive.with_suffix(""))
+          PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$dest"
+          git add validation/cli-results
           git commit -m "Save validated CLI results [skip ci]"
           git push origin HEAD:main
       - uses: actions/upload-artifact@v4
