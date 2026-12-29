@@ -15,6 +15,10 @@ def main(argv=None):
         cmd = commands.add_parser(name)
         cmd.add_argument("pdb", type=Path)
         cmd.add_argument("-o", "--output", type=Path, required=True)
+    native = commands.add_parser("molprobity", help="Native CCTBX validation ZIP (same engine as GUI)")
+    native.add_argument("pdb", type=Path)
+    native.add_argument("-o", "--output", type=Path, required=True)
+    native.add_argument("--engines", nargs="+", choices=["ramalyze","rotalyze","cbetadev","clashscore","molprobity_score"], default=["rotalyze","clashscore"])
     md = commands.add_parser("trajectory")
     md.add_argument("topology", type=Path)
     md.add_argument("trajectory", type=Path)
@@ -34,6 +38,15 @@ def main(argv=None):
             from .analysis import dssp_info
             print(dssp_info()[1])
             return 0
+        if args.command == "molprobity":
+            from .molprobity import validate, validation_zip
+            if args.output.suffix.lower() != ".zip":
+                raise ValueError("Native validation output must be a ZIP file")
+            data = args.pdb.read_bytes()
+            results = validate(data, args.engines)
+            with args.output.open("xb") as handle:
+                handle.write(validation_zip(args.pdb.name, data, results))
+            return 0 if all(r["status"] == "Completed" for r in results.values()) else 2
         archive = args.command == "structure" or (args.command == "trajectory" and args.output.suffix.lower() == ".zip")
         if args.command == "structure" and args.output.suffix.lower() != ".zip":
             raise ValueError("Structure output must be a ZIP file")
