@@ -1,0 +1,110 @@
+name: PanBio native CCTBX validation
+on:
+  push:
+    paths:
+      - '.github/workflows/cctbx-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          activate-environment: panbio-cctbx
+          python-version: '3.11'
+          miniforge-version: latest
+          channels: conda-forge
+      - name: Install official CCTBX and chem_data
+        shell: bash -el {0}
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          conda install -y --override-channels -c conda-forge -c chem_data cctbx-base=2026.11 chem_data::chem_data=2026.11 2>&1 | tee results/install.log
+          conda list --explicit > results/environment.txt
+          conda list --json > results/packages.json
+          conda list cctbx
+          conda list chem_data
+      - name: Smoke test official dependencies
+        shell: bash -el {0}
+        run: |
+          set -euo pipefail
+          cat > smoke.py <<'PY'
+          import importlib, pathlib
+          import libtbx.load_env
+          from mmtbx.monomer_library import server
+          from mmtbx.rotamer.rotamer_eval import find_rotarama_data_dir, RotamerEval
+          for name in ('mmtbx.programs.rotalyze','mmtbx.programs.reduce2','mmtbx.programs.probe2','mmtbx.programs.clashscore2','mmtbx_probe_ext'):
+              mod=importlib.import_module(name)
+              print('MODULE_OK', name, mod.__file__)
+          mon=server.server()
+          print('MONOMER_LIBRARY_OK')
+          rota=pathlib.Path(find_rotarama_data_dir())
+          print('ROTARAMA_DIR',rota)
+          assert rota.is_dir()
+          print('ROTARAMA_FILES',len(list(rota.iterdir())))
+          ev=RotamerEval(mon_lib_srv=mon)
+          val=ev.evaluate('ser',[60.0])
+          assert val is not None and 0 <= val <= 1, val
+          print('ROTAMER_REFERENCE_OK',val)
+          PY
+          if ! python smoke.py 2>&1 | tee results/smoke-initial.log; then
+            if grep -Fq 'pickle files are missing or out of date' results/smoke-initial.log; then
+              python -m mmtbx.command_line.rebuild_rotarama_cache 2>&1 | tee results/rebuild-cache.log
+            else
+              exit 1
+            fi
+          fi
+          python smoke.py 2>&1 | tee results/smoke-final.log
+      - name: Retrieve public reference structure
+        shell: bash -el {0}
+        run: |
+          set -euo pipefail
+          curl --fail --retry 3 -L https://files.rcsb.org/download/1UBQ.pdb -o results/1UBQ.pdb
+      - name: Run RotAnalyze and integrated Clashscore2
+        shell: bash -el {0}
+        run: |
+          set -euo pipefail
+          cat > validate.py <<'PY'
+          import sys,json,math,pathlib,hashlib
+          from iotbx.cli_parser import run_program
+          from mmtbx.programs import rotalyze,clashscore2
+          n,t=sys.argv[1:]
+          p=pathlib.Path('results')/(n+'.pdb')
+          before=hashlib.sha256(p.read_bytes()).hexdigest()
+          args=[str(p),'verbose=True']
+          if t=='rotalyze':
+              cls=rotalyze.Program
+          elif t=='clashscore2':
+              cls=clashscore2.Program
+              args += ['keep_hydrogens=False','do_flips=False','ignore_missing_restraints=False']
+          else:
+              raise ValueError(t)
+          result=run_program(program_class=cls,args=args,json=True,hide_parsing_output=True)
+          data=json.loads(result) if isinstance(result,str) else result
+          assert isinstance(data,dict)
+          expected='rotalyze' if t=='rotalyze' else 'clashscore'
+          assert data['validation_type']==expected,data['validation_type']
+          sm=data['summary_results']
+          assert len(sm)==1,sm
+          row=next(iter(sm.values()))
+          if t=='rotalyze':
+              total=row['num_residues']
+              assert total>0 and row['num_favored']+row['num_allowed']+row['num_outliers']==total,row
+              assert math.isclose(row['outlier_percentage'],100*row['num_outliers']/total,abs_tol=1e-6),row
+          else:
+              assert math.isfinite(row['clashscore']) and row['clashscore']>=0 and row['num_clashes']>=0,row
+          assert hashlib.sha256(p.read_bytes()).hexdigest()==before
+          pathlib.Path('results',n+'_'+t+'.json').write_text(json.dumps(data,indent=2))
+          print('VALIDATION_RESULT',n,t,json.dumps(row,sort_keys=True))
+          PY
+          python validate.py 1UBQ rotalyze | tee results/rotalyze.log
+          python validate.py 1UBQ clashscore2 | tee results/clashscore2.log
+          echo 'FINAL_GATE PASS 2/2'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: panbio-cctbx-validation
+          path: results/
