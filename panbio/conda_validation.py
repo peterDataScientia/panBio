@@ -1,4 +1,4 @@
-"""Native CCTBX 2025.11 execution for the Conda-based Streamlit deployment."""
+"""Native CCTBX 2026.11 execution for the Conda-based Streamlit deployment."""
 import contextlib
 import fcntl
 import json
@@ -31,12 +31,12 @@ def main():
                     rebuild_rotarama_cache.run()
                     RotamerEval()
             from mmtbx.programs.rotalyze import Program
-            args=[pdb]
+            args=[pdb,"verbose=True"]
         else:
             from mmtbx.programs.clashscore2 import Program
-            args=[pdb,"keep_hydrogens=False","do_flips=False","nuclear=False"]
-        result=run_program(program_class=Program,json=True,args=args)
-    report=json.loads(result)
+            args=[pdb,"verbose=True","keep_hydrogens=False","do_flips=False","ignore_missing_restraints=False"]
+        result=run_program(program_class=Program,json=True,args=args,hide_parsing_output=True)
+    report=json.loads(result) if isinstance(result,str) else result
     if not report.get("summary_results"):
         raise RuntimeError("Native engine returned no scientific summary")
     print(json.dumps(report,indent=2))
