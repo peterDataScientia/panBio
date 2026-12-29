@@ -118,7 +118,7 @@ def validate(data, selected, *, timeout=240):
                 else:
                     args.append("--json")
                 if key=="clashscore" and "--json" in args:
-                    args.extend(["keep_hydrogens=False","do_flips=False","nuclear=False"])
+                    args.extend(["keep_hydrogens=False","do_flips=False","ignore_missing_restraints=False"])
             with tempfile.TemporaryDirectory(dir=tmp) as work:
                 try:
                     env=dict(os.environ,PATH=str(Path(executable).parent)+os.pathsep+os.environ.get("PATH",""))
