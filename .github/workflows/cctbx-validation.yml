@@ -120,6 +120,50 @@ jobs:
                   assert actual['summary_results']==expected['summary_results'],key
                   print('PANBIO_NATIVE_AGREEMENT PASS',key)
           PY
+      - name: Verify Streamlit validation page with real CCTBX
+        shell: bash -el {0}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, zipfile, io
+          from pathlib import Path
+          from unittest.mock import patch
+          import streamlit as st
+          from streamlit.testing.v1 import AppTest
+          from panbio import molprobity
+          class Upload(io.BytesIO):
+              name='1UBQ.pdb'
+              @property
+              def size(self):
+                  return len(self.getvalue())
+          original=st.file_uploader
+          def uploader(*args, **kwargs):
+              if kwargs.get('key')=='mp_upload':
+                  return [Upload(Path('results/1UBQ.pdb').read_bytes())]
+              return original(*args, **kwargs)
+          with patch.object(st,'file_uploader',side_effect=uploader):
+              at=AppTest.from_file('app.py',default_timeout=900).run()
+              at.radio[0].set_value('All-atom validation').run()
+              assert not at.exception,at.exception
+              at.multiselect(key='mp_engines_v2').set_value(['rotalyze','clashscore']).run()
+              next(b for b in at.button if b.label=='Run native structural validation').click().run()
+              assert not at.exception,at.exception
+              assert not at.error,at.error
+              batch=at.session_state['mp_results'][1]
+              name,data,reports=batch[0]
+              for key,ref in [('rotalyze','rotalyze'),('clashscore','clashscore2')]:
+                  assert reports[key]['status']=='Completed',reports[key]['stderr']
+                  actual=json.loads(reports[key]['files']['scientific_report.json'])
+                  expected=json.loads(Path('results/1UBQ_'+ref+'.json').read_text())
+                  assert actual['summary_results']==expected['summary_results']
+                  print('GUI_NATIVE_AGREEMENT PASS',key)
+              Path('results/gui-native.zip').write_bytes(molprobity.batch_validation_zip(batch))
+              figures=at.session_state['mp_publication'][1]
+              Path('results/gui-figures.zip').write_bytes(figures)
+              with zipfile.ZipFile(io.BytesIO(figures)) as z:
+                  assert any(n.endswith('.png') for n in z.namelist())
+              print('GUI_NATIVE_AND_FIGURES PASS')
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
